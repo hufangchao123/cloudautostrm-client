@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('casDesktop', {
   },
   toggleFullscreen: () => ipcRenderer.invoke('window:toggle-fullscreen'),
   isFullscreen: () => ipcRenderer.invoke('window:is-fullscreen'),
+  setTheme: (theme, sourceMode, opts) => ipcRenderer.invoke('window:set-theme', theme, sourceMode, opts),
   onFullscreenChange: (listener) => {
     if (typeof listener !== 'function') return () => {};
     const handler = (_event, isFull) => listener(Boolean(isFull));

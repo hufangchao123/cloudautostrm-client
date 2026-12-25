@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue';
+import { onBeforeUnmount, onMounted, watch } from 'vue';
 import { installTvRemoteNav } from '@/composables/useTvRemoteNav';
+import { installNetworkAutoRouting, selectFastestHealthyLine } from '@/composables/useSmartRouting';
 import AppShell from '@/components/AppShell.vue';
 import CinemaPlayerModal from '@/components/CinemaPlayerModal.vue';
 import LineSwitcherModal from '@/components/LineSwitcherModal.vue';
@@ -22,15 +23,29 @@ import {
 } from '@/stores/appState';
 
 let uninstallTvNav: (() => void) | null = null;
+let uninstallAutoRoute: (() => void) | null = null;
+
+watch(
+  isAuthenticated,
+  (authed) => {
+    if (authed) {
+      void selectFastestHealthyLine({ silent: true });
+    }
+  },
+  { immediate: true }
+);
 
 onMounted(() => {
   initializeClient();
   uninstallTvNav = installTvRemoteNav();
+  uninstallAutoRoute = installNetworkAutoRouting();
 });
 
 onBeforeUnmount(() => {
   uninstallTvNav?.();
   uninstallTvNav = null;
+  uninstallAutoRoute?.();
+  uninstallAutoRoute = null;
 });
 </script>
 
@@ -57,7 +72,7 @@ onBeforeUnmount(() => {
       v-if="playbackLoading"
       class="fixed inset-0 z-[95] flex items-center justify-center bg-black/60 backdrop-blur-sm"
     >
-      <div class="cinema-surface flex items-center gap-3 rounded-2xl px-5 py-3.5 text-sm text-zinc-100 shadow-cinema">
+      <div class="cinema-surface flex items-center gap-3 rounded-2xl px-5 py-3.5 text-sm text-[#EEF0F5] shadow-cinema">
         <span class="h-4 w-4 animate-spin rounded-full border-2 border-[#E5B869] border-t-transparent" />
         <span>正在为您准备播放地址...</span>
       </div>

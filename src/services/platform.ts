@@ -591,3 +591,23 @@ export function subscribeDesktopFullscreen(listener: (isFull: boolean) => void):
   document.addEventListener('fullscreenchange', onChange);
   return () => document.removeEventListener('fullscreenchange', onChange);
 }
+
+export async function syncDesktopTheme(
+  theme: 'dark' | 'light',
+  sourceMode?: 'dark' | 'light' | 'system',
+  opts?: { temporary?: boolean }
+): Promise<{
+  ok: boolean;
+  theme: 'dark' | 'light';
+  source?: 'dark' | 'light' | 'system';
+  systemDark?: boolean;
+} | null> {
+  if (!window.casDesktop?.setTheme) {
+    return null;
+  }
+  try {
+    return await window.casDesktop.setTheme(theme, sourceMode, opts);
+  } catch {
+    return null;
+  }
+}

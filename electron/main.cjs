@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, session, shell, dialog, Menu, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, session, shell, dialog, Menu, nativeTheme, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -10,7 +10,7 @@ const crypto = require('node:crypto');
 const { spawn, execFileSync } = require('node:child_process');
 const mpvEngine = require('./mpvEngine.cjs');
 
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.3.0';
 const IS_SMOKE_TEST = process.argv.includes('--smoke-test');
 
 /** @type {BrowserWindow | null} */
@@ -18,6 +18,121 @@ let mainWindow = null;
 
 /** @type {BrowserWindow | null} */
 let mpvHostWin = null;
+
+/** @type {'dark' | 'light' | 'system'} */
+let currentThemeSource = 'dark';
+
+/** @type {'dark' | 'light'} */
+let currentChromeTheme = 'dark';
+
+const THEME_COLORS = {
+  dark: {
+    background: '#0A0C10',
+    overlayColor: '#0A0C10',
+    symbolColor: '#9CA3AF',
+  },
+  light: {
+    background: '#F7F5F0',
+    overlayColor: '#F7F5F0',
+    symbolColor: '#4B5563',
+  },
+};
+
+function getThemeFilePath() {
+  return path.join(app.getPath('userData'), 'cas-theme.json');
+}
+
+function loadSavedThemePref() {
+  try {
+    const filePath = getThemeFilePath();
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      const source =
+        parsed && (parsed.source === 'dark' || parsed.source === 'light' || parsed.source === 'system')
+          ? parsed.source
+          : 'dark';
+      const resolved = parsed && parsed.resolved === 'light' ? 'light' : 'dark';
+      return { source, resolved };
+    }
+  } catch {
+    // ignore corrupted theme preference file
+  }
+  return { source: 'dark', resolved: 'dark' };
+}
+
+function saveThemePref(source, resolved) {
+  try {
+    const filePath = getThemeFilePath();
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(
+      filePath,
+      JSON.stringify({ source, resolved, updatedAt: new Date().toISOString() }, null, 2),
+      'utf8'
+    );
+  } catch {
+    // non-fatal in portable / read-only locations
+  }
+}
+
+function applyWindowChrome(resolved) {
+  const effective = resolved === 'light' ? 'light' : 'dark';
+  currentChromeTheme = effective;
+  const palette = THEME_COLORS[effective];
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    try {
+      mainWindow.setBackgroundColor(palette.background);
+    } catch {
+      // ignore
+    }
+    if (process.platform === 'win32' && typeof mainWindow.setTitleBarOverlay === 'function') {
+      try {
+        mainWindow.setTitleBarOverlay({
+          color: palette.overlayColor,
+          symbolColor: palette.symbolColor,
+          height: 38,
+        });
+      } catch {
+        // ignore if overlay is unavailable
+      }
+    }
+  }
+}
+
+function setWindowTheme(theme, sourceMode, temporary = false) {
+  const normalizedSource =
+    sourceMode === 'system' || sourceMode === 'light' || sourceMode === 'dark'
+      ? sourceMode
+      : theme === 'light'
+        ? 'light'
+        : 'dark';
+
+  if (!temporary) {
+    currentThemeSource = normalizedSource;
+    nativeTheme.themeSource = normalizedSource;
+  }
+
+  const resolved =
+    !temporary && normalizedSource === 'system'
+      ? nativeTheme.shouldUseDarkColors
+        ? 'dark'
+        : 'light'
+      : theme === 'light'
+        ? 'light'
+        : 'dark';
+
+  applyWindowChrome(resolved);
+
+  if (!temporary && !IS_SMOKE_TEST) {
+    saveThemePref(normalizedSource, resolved);
+  }
+
+  return {
+    ok: true,
+    theme: resolved,
+    source: currentThemeSource,
+    systemDark: Boolean(nativeTheme.shouldUseDarkColors),
+  };
+}
 
 /** @type {{ x: number, y: number, width: number, height: number, visible: boolean }} */
 let lastMpvBounds = { x: 0, y: 0, width: 0, height: 0, visible: false };
@@ -853,20 +968,78 @@ function registerIpcHandlers() {
   ipcMain.handle('window:is-fullscreen', () => {
     return Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen());
   });
+
+  ipcMain.handle('window:set-theme', (_event, theme, sourceMode, opts) => {
+    const temporary = Boolean(opts && typeof opts === 'object' && opts.temporary);
+    return setWindowTheme(theme, sourceMode, temporary);
+  });
+}
+
+function getWindowBoundsFilePath() {
+  return path.join(app.getPath('userData'), 'cas-window-bounds.json');
+}
+
+function loadSavedWindowBounds() {
+  try {
+    const filePath = getWindowBoundsFilePath();
+    if (!fs.existsSync(filePath)) return null;
+    const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    if (!raw || typeof raw !== 'object') return null;
+    const width = Math.max(940, Math.min(3840, Number(raw.width) || 1320));
+    const height = Math.max(620, Math.min(2160, Number(raw.height) || 840));
+    const isMaximized = Boolean(raw.isMaximized);
+    const hasCoords = Number.isFinite(Number(raw.x)) && Number.isFinite(Number(raw.y));
+    if (!hasCoords) return { width, height, isMaximized };
+    const x = Math.round(Number(raw.x));
+    const y = Math.round(Number(raw.y));
+    const displays = screen.getAllDisplays();
+    const visibleOnAny = displays.some((d) => {
+      const wa = d.workArea;
+      return x + 120 >= wa.x && x <= wa.x + wa.width - 120 && y >= wa.y - 20 && y <= wa.y + wa.height - 80;
+    });
+    return visibleOnAny ? { x, y, width, height, isMaximized } : { width, height, isMaximized };
+  } catch {
+    return null;
+  }
+}
+
+let boundsSaveTimer = null;
+function scheduleSaveWindowBounds() {
+  if (IS_SMOKE_TEST || !mainWindow || mainWindow.isDestroyed()) return;
+  if (boundsSaveTimer) clearTimeout(boundsSaveTimer);
+  boundsSaveTimer = setTimeout(() => {
+    boundsSaveTimer = null;
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized() || mainWindow.isFullScreen()) return;
+    try {
+      const isMaximized = mainWindow.isMaximized();
+      const b = isMaximized ? mainWindow.getNormalBounds() : mainWindow.getBounds();
+      const payload = { x: b.x, y: b.y, width: b.width, height: b.height, isMaximized };
+      const fp = getWindowBoundsFilePath();
+      fs.mkdirSync(path.dirname(fp), { recursive: true });
+      fs.writeFileSync(fp, JSON.stringify(payload, null, 2), 'utf8');
+    } catch {
+      // ignore read-only disk errors
+    }
+  }, 350);
 }
 
 function createMainWindow() {
   const iconPath = path.join(__dirname, '..', 'build', 'icon.png');
   const isWin = process.platform === 'win32';
   const isMac = process.platform === 'darwin';
+  const initialPalette = THEME_COLORS[currentChromeTheme] || THEME_COLORS.dark;
+  const savedBounds = IS_SMOKE_TEST ? null : loadSavedWindowBounds();
 
   mainWindow = new BrowserWindow({
-    width: 1320,
-    height: 840,
+    width: savedBounds ? savedBounds.width : 1320,
+    height: savedBounds ? savedBounds.height : 840,
+    ...(savedBounds && typeof savedBounds.x === 'number' && typeof savedBounds.y === 'number'
+      ? { x: savedBounds.x, y: savedBounds.y }
+      : {}),
     minWidth: 940,
     minHeight: 620,
     show: !IS_SMOKE_TEST,
-    backgroundColor: '#0A0C10',
+    backgroundColor: initialPalette.background,
     title: 'CloudAutoStrm 影院',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     autoHideMenuBar: true,
@@ -874,8 +1047,8 @@ function createMainWindow() {
     ...(isWin
       ? {
           titleBarOverlay: {
-            color: '#0A0C10',
-            symbolColor: '#9CA3AF',
+            color: initialPalette.overlayColor,
+            symbolColor: initialPalette.symbolColor,
             height: 38,
           },
         }
@@ -888,6 +1061,14 @@ function createMainWindow() {
       webSecurity: true,
     },
   });
+
+  if (savedBounds && savedBounds.isMaximized && !IS_SMOKE_TEST) {
+    mainWindow.maximize();
+  }
+  mainWindow.on('resize', scheduleSaveWindowBounds);
+  mainWindow.on('move', scheduleSaveWindowBounds);
+  mainWindow.on('maximize', scheduleSaveWindowBounds);
+  mainWindow.on('unmaximize', scheduleSaveWindowBounds);
 
   Menu.setApplicationMenu(null);
 
@@ -926,13 +1107,17 @@ function createMainWindow() {
               typeof window.casDesktop.mpvStart === 'function' &&
               typeof window.casDesktop.mpvSetBounds === 'function' &&
               typeof window.casDesktop.toggleFullscreen === 'function' &&
+              typeof window.casDesktop.setTheme === 'function' &&
               typeof window.casDesktop.onMpvEvent === 'function'
             );
             const mpvStatus = hasMpvBridge ? await window.casDesktop.mpvStatus() : null;
+            const lightRes = hasMpvBridge ? await window.casDesktop.setTheme('light') : null;
+            const darkRes = hasMpvBridge ? await window.casDesktop.setTheme('dark') : null;
             return {
               hasApp: Boolean(appEl && appEl.innerHTML.trim().length > 50),
               hasDesktopBridge: Boolean(window.casDesktop && typeof window.casDesktop.request === 'function'),
               hasMpvBridge,
+              themeBridgeOk: Boolean(lightRes && lightRes.ok && lightRes.theme === 'light' && darkRes && darkRes.ok && darkRes.theme === 'dark'),
               mpvAvailable: Boolean(mpvStatus && mpvStatus.available),
               mpvSource: mpvStatus ? mpvStatus.source : 'none',
               mpvPath: mpvStatus ? mpvStatus.executablePath : '',
@@ -950,6 +1135,7 @@ function createMainWindow() {
           !info.hasApp ||
           !info.hasDesktopBridge ||
           !info.hasMpvBridge ||
+          !info.themeBridgeOk ||
           !info.mpvAvailable ||
           !hostWid ||
           errors.length > 0
@@ -1039,7 +1225,23 @@ if (!gotSingleLock) {
   });
 
   app.whenReady().then(() => {
-    nativeTheme.themeSource = 'dark';
+    const savedTheme = IS_SMOKE_TEST ? { source: 'dark', resolved: 'dark' } : loadSavedThemePref();
+    currentThemeSource = savedTheme.source;
+    nativeTheme.themeSource = savedTheme.source;
+    currentChromeTheme =
+      savedTheme.source === 'system'
+        ? nativeTheme.shouldUseDarkColors
+          ? 'dark'
+          : 'light'
+        : savedTheme.resolved;
+
+    nativeTheme.on('updated', () => {
+      if (currentThemeSource === 'system') {
+        const nextResolved = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
+        applyWindowChrome(nextResolved);
+      }
+    });
+
     setupMediaCorsBridge();
     registerIpcHandlers();
     createMainWindow();

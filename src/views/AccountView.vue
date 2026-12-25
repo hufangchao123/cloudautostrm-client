@@ -6,8 +6,11 @@ import {
   Cpu,
   FolderOpen,
   LogOut,
+  Monitor,
+  Moon,
   Radio,
   RefreshCw,
+  Sun,
   User,
 } from 'lucide-vue-next';
 import {
@@ -25,14 +28,17 @@ import {
   pushToast,
   refreshDetectedPlayers,
   refreshMpvStatus,
+  resolvedTheme,
   setCustomPlayerPath,
   setPreferredPlayMode,
   setPreferredPlayer,
+  setThemeMode,
   showLineModal,
   signOutToLogin,
   switchActiveLine,
+  themeMode,
 } from '@/stores/appState';
-import type { PlayModePreference } from '@/types/media';
+import type { PlayModePreference, ThemeMode } from '@/types/media';
 import { copyTextToClipboard, pickCustomPlayerBinary } from '@/services/platform';
 
 const testingLines = ref(false);
@@ -53,6 +59,32 @@ async function handleTestAllLines(): Promise<void> {
     testingLines.value = false;
   }
 }
+
+const themeOptions: Array<{
+  id: ThemeMode;
+  label: string;
+  hint: string;
+  icon: typeof Moon;
+}> = [
+  {
+    id: 'dark',
+    label: '深邃黑曜石（暗色）',
+    hint: '经典影院暗房质感，夜晚观影沉浸护眼',
+    icon: Moon,
+  },
+  {
+    id: 'light',
+    label: '浅暖石白（浅色）',
+    hint: '温润暖白画布搭配香槟金点缀，白天浏览清爽通透',
+    icon: Sun,
+  },
+  {
+    id: 'system',
+    label: '跟随系统',
+    hint: '自动同步当前设备系统的浅色或暗色外观设置',
+    icon: Monitor,
+  },
+];
 
 const playModeOptions: Array<{ id: PlayModePreference; label: string; hint: string }> = [
   {
@@ -122,7 +154,7 @@ onMounted(() => {
   <div class="mx-auto max-w-[1080px] space-y-6 px-5 pb-10 pt-2 sm:px-7">
     <div>
       <h1 class="text-2xl font-semibold text-[#EEF0F5]">我的账号与观影设置</h1>
-      <p class="mt-1 text-xs text-[#7E8597]">管理当前影库线路、本机播放器与设备标识</p>
+      <p class="mt-1 text-xs text-[#7E8597]">管理当前影库线路、外观主题、本机播放器与设备标识</p>
     </div>
 
     <!-- Viewer Account Card -->
@@ -161,6 +193,78 @@ onMounted(() => {
         >
           <LogOut class="h-3.5 w-3.5" />
           <span>切换影库 / 退出</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Appearance Theme Selector -->
+    <section class="cinema-surface space-y-4 rounded-[14px] p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-[15px] font-semibold text-[#EEF0F5]">外观主题</h2>
+          <p class="mt-0.5 text-xs text-[#8C93A4]">
+            切换立即生效，影片全屏播放画面始终保持暗房影院观感
+          </p>
+        </div>
+        <span class="rounded-[6px] bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-[#A0A7B7]">
+          当前显示：{{ resolvedTheme === 'light' ? '浅暖石白' : '深邃黑曜石' }}
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <button
+          v-for="opt in themeOptions"
+          :key="opt.id"
+          type="button"
+          class="flex flex-col justify-between rounded-[12px] border p-4 text-left transition-colors"
+          :class="
+            themeMode === opt.id
+              ? 'border-[#E5B869]/45 bg-[#171B24]'
+              : 'border-white/[0.06] bg-[#0F1218] hover:border-white/[0.14]'
+          "
+          @click="setThemeMode(opt.id)"
+        >
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <component
+                  :is="opt.icon"
+                  class="h-4 w-4 shrink-0"
+                  :class="themeMode === opt.id ? 'text-[#E5B869]' : 'text-[#8C93A4]'"
+                />
+                <span
+                  class="text-[13px] font-semibold"
+                  :class="themeMode === opt.id ? 'text-[#F3D396]' : 'text-[#EEF0F5]'"
+                >
+                  {{ opt.label }}
+                </span>
+              </div>
+              <Check v-if="themeMode === opt.id" class="h-4 w-4 shrink-0 text-[#E5B869]" />
+            </div>
+            <p class="mt-2 text-[11.5px] leading-relaxed text-[#8C93A4]">{{ opt.hint }}</p>
+          </div>
+
+          <!-- Visual palette swatch preview (always renders real palette colors) -->
+          <div data-cinema-dark="true" class="mt-3.5 flex items-center gap-1.5">
+            <template v-if="opt.id === 'dark'">
+              <span class="h-3.5 w-8 rounded-[4px] border border-white/15 bg-[#0A0C10]" />
+              <span class="h-3.5 w-6 rounded-[4px] border border-white/15 bg-[#12151C]" />
+              <span class="h-3.5 w-3.5 rounded-full bg-[#E5B869]" />
+            </template>
+            <template v-else-if="opt.id === 'light'">
+              <span class="h-3.5 w-8 rounded-[4px] border border-black/15 bg-[#F7F5F0]" />
+              <span class="h-3.5 w-6 rounded-[4px] border border-black/15 bg-[#FFFFFF]" />
+              <span class="h-3.5 w-3.5 rounded-full bg-[#C8933A]" />
+            </template>
+            <template v-else>
+              <span
+                class="h-3.5 w-8 rounded-[4px] border border-black/15"
+                style="background: linear-gradient(135deg, #0A0C10 50%, #F7F5F0 50%)"
+              />
+              <span class="h-3.5 w-6 rounded-[4px] border border-black/15 bg-[#EAE5DC]" />
+              <span class="h-3.5 w-3.5 rounded-full bg-[#E5B869]" />
+            </template>
+          </div>
         </button>
       </div>
     </section>

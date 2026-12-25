@@ -1,4 +1,4 @@
-import { computed, nextTick, reactive, ref } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import {
   addMpvSubtitle,
   copyTextToClipboard,
@@ -14,6 +14,7 @@ import {
   stopMpvEngine,
   subscribeMpvEvents,
   switchMpvUrl,
+  syncDesktopTheme,
 } from '@/services/platform';
 import {
   buildStaticDirectUrl,
@@ -38,7 +39,9 @@ import type {
   MpvPlaybackEvent,
   PlaybackResolution,
   PlayModePreference,
+  ResolvedTheme,
   ServerProfile,
+  ThemeMode,
   ToastMessage,
 } from '@/types/media';
 
@@ -50,6 +53,7 @@ interface PersistedState {
   preferredPlayerId: string;
   customPlayerPath: string;
   preferredPlayMode: PlayModePreference;
+  themeMode: ThemeMode;
 }
 
 function normalizePlayMode(raw: unknown): PlayModePreference {
@@ -57,6 +61,13 @@ function normalizePlayMode(raw: unknown): PlayModePreference {
     return raw;
   }
   return 'auto';
+}
+
+function normalizeThemeMode(raw: unknown): ThemeMode {
+  if (raw === 'dark' || raw === 'light' || raw === 'system') {
+    return raw;
+  }
+  return 'dark';
 }
 
 function loadPersisted(): PersistedState {
@@ -70,6 +81,7 @@ function loadPersisted(): PersistedState {
         preferredPlayerId: typeof parsed.preferredPlayerId === 'string' ? parsed.preferredPlayerId : '',
         customPlayerPath: typeof parsed.customPlayerPath === 'string' ? parsed.customPlayerPath : '',
         preferredPlayMode: normalizePlayMode(parsed.preferredPlayMode),
+        themeMode: normalizeThemeMode(parsed.themeMode),
       };
     }
   } catch {
@@ -81,6 +93,7 @@ function loadPersisted(): PersistedState {
     preferredPlayerId: '',
     customPlayerPath: '',
     preferredPlayMode: 'auto',
+    themeMode: 'dark',
   };
 }
 
@@ -91,6 +104,20 @@ export const activeProfileId = ref<string>(initial.activeProfileId);
 export const preferredPlayerId = ref<string>(initial.preferredPlayerId);
 export const customPlayerPath = ref<string>(initial.customPlayerPath);
 export const preferredPlayMode = ref<PlayModePreference>(initial.preferredPlayMode);
+export const themeMode = ref<ThemeMode>(initial.themeMode);
+
+const systemPrefersDark = ref<boolean>(
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-color-scheme: dark)').matches
+    : true
+);
+
+export const resolvedTheme = computed<ResolvedTheme>(() => {
+  if (themeMode.value === 'system') {
+    return systemPrefersDark.value ? 'dark' : 'light';
+  }
+  return themeMode.value;
+});
 
 export const currentTab = ref<AppTab>('home');
 export const selectedLibraryId = ref<string>('');
@@ -118,6 +145,10 @@ export const activePlayback = ref<PlaybackResolution | null>(null);
 export const playbackLoading = ref<boolean>(false);
 
 let toastSeq = 1;
+let themeMediaQuery: MediaQueryList | null = null;
+let themeMediaListenerInstalled = false;
+let themeSyncSeq = 0;
+let lastThemeIpcKey = '';
 let mpvSessionToken = 0;
 let mpvProgressTimer: number | null = null;
 let mpvStartedReported = false;
@@ -133,12 +164,90 @@ export function persistState(): void {
       preferredPlayerId: preferredPlayerId.value,
       customPlayerPath: customPlayerPath.value,
       preferredPlayMode: preferredPlayMode.value,
+      themeMode: themeMode.value,
     };
     localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(data));
   } catch {
     // ignore quota issues
   }
 }
+
+function applyDomTheme(resolved: ResolvedTheme): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.classList.remove('dark', 'light');
+  root.classList.add(resolved);
+  root.setAttribute('data-theme', resolved);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', resolved === 'light' ? '#F7F5F0' : '#0A0C10');
+  }
+}
+
+function syncThemeToEnvironment(forceIpc = false): void {
+  const mode = themeMode.value;
+  const resolved = resolvedTheme.value;
+  applyDomTheme(resolved);
+
+  const playerOverlayActive = Boolean(activeMpvSession.value || activePlayback.value);
+  const chromeTheme: ResolvedTheme = playerOverlayActive ? 'dark' : resolved;
+  const ipcKey = `${chromeTheme}|${mode}|${playerOverlayActive ? '1' : '0'}`;
+  if (!forceIpc && ipcKey === lastThemeIpcKey) {
+    return;
+  }
+  lastThemeIpcKey = ipcKey;
+  const seq = ++themeSyncSeq;
+
+  void syncDesktopTheme(
+    chromeTheme,
+    mode,
+    playerOverlayActive ? { temporary: true } : undefined
+  ).then((res) => {
+    if (seq !== themeSyncSeq || !res) return;
+    if (mode === 'system' && typeof res.systemDark === 'boolean') {
+      if (systemPrefersDark.value !== res.systemDark) {
+        systemPrefersDark.value = res.systemDark;
+      }
+    }
+  });
+}
+
+function installSystemThemeListener(): void {
+  if (themeMediaListenerInstalled || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return;
+  }
+  themeMediaListenerInstalled = true;
+  themeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  systemPrefersDark.value = themeMediaQuery.matches;
+  const onChange = (evt: MediaQueryListEvent) => {
+    systemPrefersDark.value = evt.matches;
+  };
+  if (typeof themeMediaQuery.addEventListener === 'function') {
+    themeMediaQuery.addEventListener('change', onChange);
+  } else if (typeof themeMediaQuery.addListener === 'function') {
+    themeMediaQuery.addListener(onChange);
+  }
+}
+
+export function setThemeMode(mode: ThemeMode): void {
+  const next = normalizeThemeMode(mode);
+  themeMode.value = next;
+  persistState();
+  syncThemeToEnvironment();
+}
+
+export function toggleTheme(): void {
+  setThemeMode(resolvedTheme.value === 'dark' ? 'light' : 'dark');
+}
+
+installSystemThemeListener();
+watch(
+  [themeMode, resolvedTheme, activeMpvSession, activePlayback],
+  () => {
+    syncThemeToEnvironment();
+  },
+  { immediate: true }
+);
 
 export function pushToast(kind: ToastMessage['kind'], text: string): void {
   const id = toastSeq++;
@@ -419,6 +528,8 @@ export async function refreshMpvStatus(): Promise<void> {
 }
 
 export async function initializeClient(): Promise<void> {
+  installSystemThemeListener();
+  syncThemeToEnvironment();
   platformKind.value = getPlatformKind();
   deviceIdentity.value = await getDeviceIdentity();
   await Promise.all([refreshDetectedPlayers(), refreshMpvStatus()]);

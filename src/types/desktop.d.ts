@@ -81,6 +81,16 @@ export interface DesktopBridge {
   onMpvEvent: (listener: (event: MpvPlaybackEvent) => void) => () => void;
   toggleFullscreen: () => Promise<{ ok: boolean; fullScreen: boolean }>;
   isFullscreen: () => Promise<boolean>;
+  setTheme: (
+    theme: 'dark' | 'light',
+    sourceMode?: 'dark' | 'light' | 'system',
+    opts?: { temporary?: boolean }
+  ) => Promise<{
+    ok: boolean;
+    theme: 'dark' | 'light';
+    source?: 'dark' | 'light' | 'system';
+    systemDark?: boolean;
+  }>;
   onFullscreenChange: (listener: (isFullScreen: boolean) => void) => () => void;
 }
 

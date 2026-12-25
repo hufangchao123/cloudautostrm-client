@@ -152,6 +152,10 @@ export interface ToastMessage {
 
 export type PlayModePreference = 'auto' | 'mpv' | 'direct' | 'compat';
 
+export type ThemeMode = 'dark' | 'light' | 'system';
+
+export type ResolvedTheme = 'dark' | 'light';
+
 export interface MpvTrackInfo {
   id: number;
   type: 'video' | 'audio' | 'sub' | string;

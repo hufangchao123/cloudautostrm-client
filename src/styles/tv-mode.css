@@ -186,3 +186,35 @@ html.tv-mode aside nav button {
     transition: none !important;
   }
 }
+
+/* Light theme compatibility when TV mode is active */
+html.light.tv-mode body {
+  background-color: #f7f5f0;
+}
+
+html.light.tv-mode #app aside,
+html.light.tv-mode [data-tv-sidebar] {
+  background-color: #f1ede5;
+  border-right-color: rgba(28, 25, 23, 0.08);
+}
+
+html.light.tv-mode aside button:focus-visible,
+html.light.tv-mode aside button.tv-focused,
+html.light.tv-mode [data-tv-sidebar] .tv-focused {
+  background-color: rgba(200, 147, 58, 0.16);
+  color: #9a6b1f;
+}
+
+html.light.tv-mode input:focus-visible,
+html.light.tv-mode input.tv-focused,
+html.light.tv-mode textarea:focus-visible,
+html.light.tv-mode textarea.tv-focused,
+html.light.tv-mode select:focus-visible,
+html.light.tv-mode select.tv-focused {
+  background-color: #ffffff;
+}
+
+html.light.tv-mode .tv-focused > div > p:first-child,
+html.light.tv-mode [data-tv-focusable]:focus > div > p:first-child {
+  color: #9a6b1f;
+}

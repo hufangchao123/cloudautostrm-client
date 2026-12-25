@@ -2,13 +2,17 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Hls from 'hls.js';
 import {
+  Activity,
   AlertCircle,
   ArrowLeft,
   Check,
   ChevronDown,
   Copy,
+  Download,
   ExternalLink,
+  FastForward,
   Headphones,
+  HelpCircle,
   ListVideo,
   Loader2,
   Maximize,
@@ -21,6 +25,7 @@ import {
   RefreshCw,
   RotateCcw,
   RotateCw,
+  Search,
   SkipBack,
   SkipForward,
   Subtitles,
@@ -63,6 +68,8 @@ import {
   parseSubtitleText,
   type SubtitleCue,
 } from '@/utils/subtitles';
+import PlayerStatsOverlay, { type PlayerStatsInfo } from '@/components/PlayerStatsOverlay.vue';
+import ShortcutsHelpModal from '@/components/ShortcutsHelpModal.vue';
 
 /* ------------------------------------------------------------------ */
 /* DOM 引用与基础播放状态                                              */
@@ -109,10 +116,74 @@ const showSubtitlePanel = ref<boolean>(false);
 const showAudioMenu = ref<boolean>(false);
 const showAspectMenu = ref<boolean>(false);
 const showEpisodeDrawer = ref<boolean>(false);
+const showStatsOverlay = ref<boolean>(false);
+const showShortcutsModal = ref<boolean>(false);
 
-/** 画面比例：fit 适应 / fill 裁切 / stretch 铺满 */
+/** 画面比例、缩放与旋转 */
 type AspectMode = 'fit' | 'fill' | 'stretch';
 const aspectMode = ref<AspectMode>('fit');
+const videoZoom = ref<number>(1);
+const videoRotate = ref<number>(0);
+
+/** 移动端触控手势（左侧亮度 / 右侧音量 / 横向快进 / 长按 2.0x） */
+const softwareBrightness = ref<number>(1);
+const isSpeedBoosting = ref<boolean>(false);
+type TouchGestureMode = 'idle' | 'pending' | 'brightness' | 'volume' | 'seek' | 'speed_boost';
+let touchMode: TouchGestureMode = 'idle';
+let touchStartX = 0;
+let touchStartY = 0;
+let touchStageWidth = 1;
+let touchStageHeight = 1;
+let touchInitialBrightness = 1;
+let touchInitialVolume = 1;
+let touchInitialTime = 0;
+let touchSeekTarget = 0;
+let preBoostSpeed = 1;
+let longPressTimer: number | null = null;
+let suppressNextClickUntil = 0;
+
+/** 跳过片头 / 片尾（Emby Chapters + 按剧集记忆 cas_skip_prefs_v1） */
+const SKIP_PREFS_STORAGE_KEY = 'cas_skip_prefs_v1';
+interface SkipPrefRecord {
+  introSec: number;
+  outroSec: number;
+  enabled: boolean;
+}
+interface EmbyChapterEntry {
+  StartPositionTicks?: number;
+  Name?: string;
+  MarkerType?: string;
+}
+const skipEnabled = ref<boolean>(false);
+const skipIntroSec = ref<number>(90);
+const skipOutroSec = ref<number>(120);
+const skipHasCustomPref = ref<boolean>(false);
+const chapterIntroStart = ref<number | null>(null);
+const chapterIntroEnd = ref<number | null>(null);
+const chapterOutroStart = ref<number | null>(null);
+const chapterDetectedLabel = ref<string>('');
+let chapterFetchSeq = 0;
+
+/** 在线字幕搜索状态（内嵌于字幕弹窗） */
+type SubtitlePopoverTab = 'settings' | 'online';
+interface EmbyRemoteSubtitle {
+  Id?: string;
+  Name?: string;
+  ProviderName?: string;
+  Format?: string;
+  Language?: string;
+  DownloadCount?: number;
+  IsHashMatch?: boolean;
+}
+const subtitlePopoverTab = ref<SubtitlePopoverTab>('settings');
+const onlineSubLang = ref<string>('chi');
+const onlineSubSearching = ref<boolean>(false);
+const onlineSubSearchedOnce = ref<boolean>(false);
+const onlineSubResults = ref<EmbyRemoteSubtitle[]>([]);
+const onlineSubError = ref<string>('');
+const downloadingSubId = ref<string>('');
+const downloadedSubIds = ref<string[]>([]);
+let onlineSubSearchSeq = 0;
 
 /** 全屏状态 */
 const isFullscreen = ref<boolean>(false);
@@ -328,6 +399,170 @@ const aspectOptions: Array<{ value: AspectMode; label: string; desc: string }> =
   { value: 'stretch', label: '铺满', desc: '拉伸铺满整个窗口画面' },
 ];
 
+const zoomOptions: Array<{ value: number; label: string }> = [
+  { value: 1, label: '100%' },
+  { value: 1.05, label: '105%' },
+  { value: 1.1, label: '110%' },
+  { value: 1.2, label: '120%' },
+];
+
+const rotateOptions = [0, 90, 180, 270];
+
+const onlineSubLangOptions: Array<{ value: string; label: string }> = [
+  { value: 'chi', label: '中文' },
+  { value: 'eng', label: '英文' },
+  { value: 'jpn', label: '日文' },
+];
+
+const hasCustomGeometry = computed<boolean>(
+  () => aspectMode.value !== 'fit' || videoZoom.value !== 1 || videoRotate.value !== 0
+);
+
+const skipSeriesKey = computed<string>(() => {
+  const item = activePlayback.value?.item;
+  if (!item) return '';
+  return item.SeriesId || item.Id || '';
+});
+
+const effectiveIntroStart = computed<number>(() => {
+  if (!skipHasCustomPref.value && chapterIntroStart.value !== null && chapterIntroEnd.value !== null) {
+    return chapterIntroStart.value;
+  }
+  return 0;
+});
+
+const effectiveIntroEnd = computed<number>(() => {
+  if (!skipHasCustomPref.value && chapterIntroEnd.value !== null) {
+    return chapterIntroEnd.value;
+  }
+  return skipIntroSec.value;
+});
+
+const effectiveOutroSec = computed<number>(() => {
+  if (!skipHasCustomPref.value && chapterOutroStart.value !== null && duration.value > chapterOutroStart.value) {
+    return Math.max(10, Math.round(duration.value - chapterOutroStart.value));
+  }
+  return skipOutroSec.value;
+});
+
+const showSkipIntroPill = computed<boolean>(() => {
+  if (!activePlayback.value || errorText.value || !skipEnabled.value) return false;
+  if (effectiveIntroEnd.value <= 5) return false;
+  if (duration.value > 0 && duration.value <= effectiveIntroEnd.value + 20) return false;
+  return currentTime.value >= effectiveIntroStart.value && currentTime.value < effectiveIntroEnd.value;
+});
+
+const showSkipOutroPill = computed<boolean>(() => {
+  if (!activePlayback.value || errorText.value || !skipEnabled.value || !nextEpisode.value) return false;
+  if (effectiveOutroSec.value <= 5 || !duration.value || duration.value <= effectiveOutroSec.value + 45) {
+    return false;
+  }
+  const remaining = duration.value - currentTime.value;
+  return remaining <= effectiveOutroSec.value && remaining > 2;
+});
+
+const skipIntroDeltaSec = computed<number>(() =>
+  Math.max(1, Math.round(effectiveIntroEnd.value - effectiveIntroStart.value))
+);
+
+const cinemaStatsInfo = computed<PlayerStatsInfo>(() => {
+  const pb = activePlayback.value;
+  const videoStream = mediaStreams.value.find((s) => s.Type === 'Video');
+  const activeAudio =
+    audioStreams.value.find((s) => s.Index === currentAudioIndex.value) || audioStreams.value[0];
+
+  const liveW = videoRef.value?.videoWidth || videoStream?.Width || 0;
+  const liveH = videoRef.value?.videoHeight || videoStream?.Height || 0;
+  const resTag =
+    liveH >= 4320
+      ? '8K'
+      : liveH >= 2160
+        ? '4K'
+        : liveH >= 1440
+          ? '2K'
+          : liveH >= 1080
+            ? '1080P'
+            : liveH >= 720
+              ? '720P'
+              : liveH > 0
+                ? `${liveH}P`
+                : '';
+  const resFull = liveW > 0 && liveH > 0 ? `${resTag ? `${resTag} ` : ''}(${liveW}×${liveH})` : resTag || '解析中';
+
+  const vCodec = (videoStream?.Codec || '').toUpperCase();
+  const vMeta = [
+    videoStream?.VideoRangeType,
+    videoStream?.VideoRange,
+    videoStream?.ColorTransfer,
+    videoStream?.DisplayTitle,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  let hdrTag = '';
+  if (/dovi|dolby|dvhe|dvh1/.test(vMeta)) hdrTag = '杜比视界';
+  else if (/hdr10\+/.test(vMeta)) hdrTag = 'HDR10+';
+  else if (/pq|smpte2084|hdr/.test(vMeta)) hdrTag = 'HDR';
+  else if (/hlg/.test(vMeta)) hdrTag = 'HLG';
+
+  const videoSpec = [resFull, vCodec, hdrTag].filter(Boolean).join(' · ') || '解析中';
+
+  const aCodec = (activeAudio?.Codec || '').toUpperCase();
+  const ch = activeAudio?.Channels || 0;
+  const chLabel =
+    ch >= 8 ? '7.1 声道' : ch >= 6 ? '5.1 声道' : ch === 2 ? '立体声' : ch === 1 ? '单声道' : ch > 0 ? `${ch} 声道` : '';
+  const audioSpec = [aCodec, chLabel].filter(Boolean).join(' · ') || activeAudio?.DisplayTitle || '默认音轨';
+
+  const bps = videoStream?.BitRate || pb?.mediaSource.Bitrate || 0;
+  const bitrateText =
+    bps >= 1_000_000
+      ? `${(bps / 1_000_000).toFixed(1)} Mbps`
+      : bps >= 1000
+        ? `${Math.round(bps / 1000)} Kbps`
+        : '自适应码率';
+
+  const pct = duration.value > 0 ? Math.round((currentTime.value / duration.value) * 100) : 0;
+  const progressText =
+    duration.value > 0
+      ? `${currentTimeLabel.value} / ${durationLabel.value} (${pct}%)`
+      : currentTimeLabel.value;
+
+  const subCount = subtitleStreams.value.length + localSubtitleTracks.value.length;
+  const tracksText = `音轨 ${audioStreams.value.length} 条 · 字幕 ${subCount} 条`;
+
+  const aheadSec = Math.max(0, Math.round(bufferedEnd.value - currentTime.value));
+  let bufferStatus = aheadSec > 0 ? `流畅（已缓存 ${aheadSec} 秒）` : '播放流畅';
+  let bufferHealthy = true;
+  if (errorText.value) {
+    bufferStatus = '加载异常';
+    bufferHealthy = false;
+  } else if (isBuffering.value) {
+    bufferStatus = '正在缓冲中...';
+    bufferHealthy = false;
+  } else if (!isPlaying.value) {
+    bufferStatus = aheadSec > 0 ? `已暂停（已缓存 ${aheadSec} 秒）` : '已暂停';
+  }
+
+  const line = activeLine.value;
+  const lat = line ? latencies[line.id] : undefined;
+  const aspectLabel = aspectOptions.find((o) => o.value === aspectMode.value)?.label || '适应';
+
+  return {
+    engineLabel: playMode.value === 'direct' ? '网页原画直连' : '兼容流畅模式',
+    lineName: line?.name || '当前线路',
+    latencyMs: lat?.ok ? lat.ms : null,
+    latencyOk: lat ? lat.ok : undefined,
+    videoSpec,
+    audioSpec,
+    bitrateText,
+    progressText,
+    tracksText,
+    bufferStatus,
+    bufferHealthy,
+    extraNote: `画面：${aspectLabel} · 缩放 ${Math.round(videoZoom.value * 100)}% · 旋转 ${videoRotate.value}°`,
+  };
+});
+
 const sizeOptions: Array<{ value: SubtitleSize; label: string }> = [
   { value: 'sm', label: '小' },
   { value: 'md', label: '标准' },
@@ -427,14 +662,27 @@ function applyAspectMode(): void {
   if (!video) return;
   if (aspectMode.value === 'fill') {
     video.style.objectFit = 'cover';
-    video.style.transform = 'scale(1.001)';
   } else if (aspectMode.value === 'stretch') {
     video.style.objectFit = 'fill';
-    video.style.transform = 'none';
   } else {
     video.style.objectFit = 'contain';
-    video.style.transform = 'none';
   }
+
+  const transforms: string[] = [];
+  const scaleFactor =
+    videoZoom.value !== 1
+      ? videoZoom.value
+      : aspectMode.value === 'fill' && videoRotate.value === 0
+        ? 1.001
+        : 1;
+  if (scaleFactor !== 1) {
+    transforms.push(`scale(${scaleFactor})`);
+  }
+  if (videoRotate.value !== 0) {
+    transforms.push(`rotate(${videoRotate.value}deg)`);
+  }
+  video.style.transformOrigin = 'center center';
+  video.style.transform = transforms.length > 0 ? transforms.join(' ') : 'none';
 }
 
 function mountSource(startAtSeconds: number, autoPlay = true): void {
@@ -895,10 +1143,544 @@ async function togglePip(): Promise<void> {
 function setAspectMode(mode: AspectMode): void {
   aspectMode.value = mode;
   applyAspectMode();
-  showAspectMenu.value = false;
   const found = aspectOptions.find((o) => o.value === mode);
   showHud(`画面比例：${found?.label || '适应'}`);
   resetIdleTimer();
+}
+
+function setVideoZoom(zoom: number): void {
+  videoZoom.value = zoom;
+  applyAspectMode();
+  showHud(`画面缩放：${Math.round(zoom * 100)}%`);
+  resetIdleTimer();
+}
+
+function setVideoRotate(deg: number): void {
+  videoRotate.value = deg;
+  applyAspectMode();
+  showHud(`画面旋转：${deg}°`);
+  resetIdleTimer();
+}
+
+function resetVideoGeometry(): void {
+  aspectMode.value = 'fit';
+  videoZoom.value = 1;
+  videoRotate.value = 0;
+  applyAspectMode();
+  showHud('已恢复默认画面设置');
+  resetIdleTimer();
+}
+
+/* ------------------------------------------------------------------ */
+/* 跳过片头 / 片尾（Emby Chapters + cas_skip_prefs_v1）                */
+/* ------------------------------------------------------------------ */
+
+function readSkipPrefMap(): Record<string, SkipPrefRecord> {
+  try {
+    const raw = localStorage.getItem(SKIP_PREFS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object') {
+      return parsed as Record<string, SkipPrefRecord>;
+    }
+  } catch {
+    // ignore
+  }
+  return {};
+}
+
+function persistCurrentSkipPref(): void {
+  const key = skipSeriesKey.value;
+  if (!key) return;
+  skipHasCustomPref.value = true;
+  try {
+    const map = readSkipPrefMap();
+    map[key] = {
+      introSec: Math.max(0, Math.min(360, Math.round(skipIntroSec.value))),
+      outroSec: Math.max(0, Math.min(480, Math.round(skipOutroSec.value))),
+      enabled: Boolean(skipEnabled.value),
+    };
+    localStorage.setItem(SKIP_PREFS_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore
+  }
+}
+
+function parseEmbyChapters(chapters: EmbyChapterEntry[]): void {
+  chapterIntroStart.value = null;
+  chapterIntroEnd.value = null;
+  chapterOutroStart.value = null;
+  chapterDetectedLabel.value = '';
+  if (!Array.isArray(chapters) || chapters.length === 0) return;
+
+  const toSec = (ticks?: number) =>
+    typeof ticks === 'number' && Number.isFinite(ticks) && ticks >= 0
+      ? Math.floor(ticks / 10_000_000)
+      : -1;
+
+  const introStartMarker = chapters.find((c) => c.MarkerType === 'IntroStart');
+  const introEndMarker = chapters.find((c) => c.MarkerType === 'IntroEnd');
+  const creditsMarker = chapters.find((c) => c.MarkerType === 'CreditsStart');
+
+  if (introStartMarker && introEndMarker) {
+    const sSec = toSec(introStartMarker.StartPositionTicks);
+    const eSec = toSec(introEndMarker.StartPositionTicks);
+    if (sSec >= 0 && eSec > sSec + 5 && eSec - sSec <= 360) {
+      chapterIntroStart.value = sSec;
+      chapterIntroEnd.value = eSec;
+    }
+  } else {
+    for (let i = 0; i < chapters.length; i += 1) {
+      const ch = chapters[i];
+      const name = String(ch.Name || '').trim();
+      const sSec = toSec(ch.StartPositionTicks);
+      if (sSec < 0 || sSec > 300) continue;
+      if (/^(?:intro|opening|op|片头|片头曲|主题曲|序幕)(?:\b|\s|$)/i.test(name)) {
+        const nextSec = i + 1 < chapters.length ? toSec(chapters[i + 1].StartPositionTicks) : -1;
+        if (nextSec > sSec + 10 && nextSec - sSec <= 300) {
+          chapterIntroStart.value = sSec;
+          chapterIntroEnd.value = nextSec;
+          break;
+        }
+      }
+    }
+  }
+
+  if (creditsMarker) {
+    const cSec = toSec(creditsMarker.StartPositionTicks);
+    if (cSec > 60) chapterOutroStart.value = cSec;
+  } else {
+    for (let i = chapters.length - 1; i >= 0; i -= 1) {
+      const ch = chapters[i];
+      const name = String(ch.Name || '').trim();
+      const cSec = toSec(ch.StartPositionTicks);
+      if (cSec <= 60) continue;
+      if (/(?:credits|outro|ending|\bed\b|片尾|片尾曲|演职员|下集预告)/i.test(name)) {
+        chapterOutroStart.value = cSec;
+        break;
+      }
+    }
+  }
+
+  const tags: string[] = [];
+  if (chapterIntroEnd.value !== null) tags.push(`片头至 ${formatSubtitleClock(chapterIntroEnd.value)}`);
+  if (chapterOutroStart.value !== null) tags.push(`片尾自 ${formatSubtitleClock(chapterOutroStart.value)}`);
+  if (tags.length > 0) chapterDetectedLabel.value = `已识别影库章节：${tags.join(' · ')}`;
+}
+
+async function loadSkipPrefsAndChapters(): Promise<void> {
+  const pb = activePlayback.value;
+  const ctx = authContext.value;
+  chapterIntroStart.value = null;
+  chapterIntroEnd.value = null;
+  chapterOutroStart.value = null;
+  chapterDetectedLabel.value = '';
+  if (!pb) return;
+
+  const key = skipSeriesKey.value;
+  const saved = key ? readSkipPrefMap()[key] : undefined;
+  if (saved) {
+    skipHasCustomPref.value = true;
+    skipEnabled.value = Boolean(saved.enabled);
+    skipIntroSec.value = Math.max(0, Math.min(360, Number(saved.introSec) || 0));
+    skipOutroSec.value = Math.max(0, Math.min(480, Number(saved.outroSec) || 0));
+  } else {
+    skipHasCustomPref.value = false;
+    skipEnabled.value = isEpisode.value;
+    skipIntroSec.value = 90;
+    skipOutroSec.value = 120;
+  }
+
+  if (!ctx) return;
+  const reqSeq = ++chapterFetchSeq;
+  const itemId = pb.item.Id;
+  try {
+    const cleanBase = normalizeBaseUrl(ctx.baseUrl);
+    const headers = await buildEmbyHeaders(ctx.accessToken);
+    const res = await platformRequest<{ Chapters?: EmbyChapterEntry[] }>({
+      url: `${cleanBase}/Users/${encodeURIComponent(ctx.userId)}/Items/${encodeURIComponent(itemId)}?Fields=Chapters`,
+      method: 'GET',
+      headers,
+      timeoutMs: 10000,
+      responseType: 'json',
+    });
+    if (reqSeq !== chapterFetchSeq || activePlayback.value?.item.Id !== itemId) return;
+    if (res.ok && res.data && Array.isArray(res.data.Chapters)) {
+      parseEmbyChapters(res.data.Chapters);
+      if (!saved && (chapterIntroEnd.value !== null || chapterOutroStart.value !== null)) {
+        skipEnabled.value = true;
+      }
+    }
+  } catch {
+    // Non-fatal fallback
+  }
+}
+
+function adjustSkipIntroSec(delta: number): void {
+  skipIntroSec.value = Math.max(0, Math.min(360, skipIntroSec.value + delta));
+  skipEnabled.value = true;
+  persistCurrentSkipPref();
+}
+
+function adjustSkipOutroSec(delta: number): void {
+  skipOutroSec.value = Math.max(0, Math.min(480, skipOutroSec.value + delta));
+  skipEnabled.value = true;
+  persistCurrentSkipPref();
+}
+
+function toggleSkipEnabled(): void {
+  skipEnabled.value = !skipEnabled.value;
+  persistCurrentSkipPref();
+}
+
+function handleSkipIntroNow(): void {
+  const target = effectiveIntroEnd.value;
+  if (target <= 0) return;
+  jumpToTime(target);
+  showHud(`已跳过片头至 ${formatSubtitleClock(target)}`);
+  resetIdleTimer();
+}
+
+function handleSkipOutroNow(): void {
+  if (nextEpisode.value) {
+    playNextEpisode();
+    return;
+  }
+  if (duration.value > 5) {
+    jumpToTime(Math.max(0, duration.value - 2));
+  }
+}
+
+function handleSmartSkipShortcut(): void {
+  if (showSkipIntroPill.value) {
+    handleSkipIntroNow();
+    return;
+  }
+  if (showSkipOutroPill.value) {
+    handleSkipOutroNow();
+    return;
+  }
+  if (effectiveIntroEnd.value > 5 && currentTime.value < effectiveIntroEnd.value) {
+    handleSkipIntroNow();
+    return;
+  }
+  if (nextEpisode.value && duration.value > 0 && duration.value - currentTime.value <= Math.max(effectiveOutroSec.value, 150)) {
+    handleSkipOutroNow();
+    return;
+  }
+  showHud('当前进度不在片头或片尾区间');
+}
+
+/* ------------------------------------------------------------------ */
+/* 在线搜字幕（内嵌于字幕弹窗标签页）                                  */
+/* ------------------------------------------------------------------ */
+
+async function searchOnlineSubtitles(): Promise<void> {
+  const pb = activePlayback.value;
+  const ctx = authContext.value;
+  if (!pb || !ctx) return;
+
+  const reqSeq = ++onlineSubSearchSeq;
+  const itemId = pb.item.Id;
+  onlineSubSearching.value = true;
+  onlineSubSearchedOnce.value = true;
+  onlineSubError.value = '';
+  onlineSubResults.value = [];
+
+  try {
+    const cleanBase = normalizeBaseUrl(ctx.baseUrl);
+    const headers = await buildEmbyHeaders(ctx.accessToken);
+    const res = await platformRequest<EmbyRemoteSubtitle[] | { Items?: EmbyRemoteSubtitle[] }>({
+      url: `${cleanBase}/Items/${encodeURIComponent(itemId)}/RemoteSearch/Subtitles/${encodeURIComponent(onlineSubLang.value)}`,
+      method: 'GET',
+      headers,
+      timeoutMs: 18000,
+      responseType: 'json',
+    });
+
+    if (reqSeq !== onlineSubSearchSeq || activePlayback.value?.item.Id !== itemId) return;
+
+    if (!res.ok) {
+      onlineSubError.value =
+        res.status === 404
+          ? '当前影库未启用在线字幕搜索，或暂未找到匹配字幕'
+          : res.error || '搜索在线字幕失败，请稍后重试';
+      return;
+    }
+
+    const list = Array.isArray(res.data)
+      ? res.data
+      : res.data && typeof res.data === 'object' && Array.isArray(res.data.Items)
+        ? res.data.Items
+        : [];
+    onlineSubResults.value = list.filter((item) => item && item.Id);
+  } catch {
+    if (reqSeq !== onlineSubSearchSeq) return;
+    onlineSubError.value = '搜索在线字幕时网络异常，请检查线路后重试';
+  } finally {
+    if (reqSeq === onlineSubSearchSeq) {
+      onlineSubSearching.value = false;
+    }
+  }
+}
+
+async function downloadAndApplyOnlineSubtitle(sub: EmbyRemoteSubtitle): Promise<void> {
+  const pb = activePlayback.value;
+  const ctx = authContext.value;
+  if (!pb || !ctx || !sub.Id || downloadingSubId.value) return;
+
+  const subId = sub.Id;
+  const itemId = pb.item.Id;
+  const sourceId = pb.mediaSource.Id || itemId;
+  downloadingSubId.value = subId;
+
+  const prevExternalIndices = new Set(
+    subtitleStreams.value.filter((st) => st.IsExternal).map((st) => st.Index)
+  );
+
+  try {
+    const cleanBase = normalizeBaseUrl(ctx.baseUrl);
+    const headers = await buildEmbyHeaders(ctx.accessToken);
+
+    const postRes = await platformRequest({
+      url: `${cleanBase}/Items/${encodeURIComponent(itemId)}/RemoteSearch/Subtitles/${encodeURIComponent(subId)}`,
+      method: 'POST',
+      headers: {
+        ...headers,
+        'Content-Type': 'application/json; charset=utf-8',
+      },
+      body: {},
+      timeoutMs: 20000,
+      responseType: 'text',
+    });
+
+    if (!postRes.ok) {
+      pushToast('error', postRes.error || '下载该在线字幕失败，可尝试换一条');
+      return;
+    }
+
+    if (!downloadedSubIds.value.includes(subId)) {
+      downloadedSubIds.value = [...downloadedSubIds.value, subId];
+    }
+
+    // Try refreshing item streams so our built-in renderer loads the newly added server subtitle
+    let loaded = false;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await new Promise((r) => window.setTimeout(r, attempt === 0 ? 650 : 1200));
+      if (activePlayback.value?.item.Id !== itemId) return;
+      const itemRes = await platformRequest<{ MediaSources?: Array<{ Id?: string; MediaStreams?: EmbyMediaStream[] }> }>({
+        url: `${cleanBase}/Users/${encodeURIComponent(ctx.userId)}/Items/${encodeURIComponent(itemId)}?Fields=MediaSources,MediaStreams`,
+        method: 'GET',
+        headers,
+        timeoutMs: 10000,
+        responseType: 'json',
+      });
+      if (itemRes.ok && itemRes.data?.MediaSources?.length) {
+        const ms =
+          itemRes.data.MediaSources.find((m) => m.Id === sourceId) ||
+          itemRes.data.MediaSources[0];
+        const streams = ms?.MediaStreams || [];
+        const newExternal = streams
+          .filter((st) => st.Type === 'Subtitle' && st.IsExternal && !prevExternalIndices.has(st.Index))
+          .pop();
+        if (newExternal) {
+          await loadServerSubtitle(newExternal, false);
+          loaded = true;
+          break;
+        }
+      }
+    }
+
+    // Direct provider text fallback if Emby hasn't indexed the downloaded file yet
+    if (!loaded && activePlayback.value?.item.Id === itemId) {
+      const rawRes = await platformRequest<string>({
+        url: `${cleanBase}/Providers/Subtitles/Subtitles/${encodeURIComponent(subId)}?api_key=${encodeURIComponent(ctx.accessToken)}`,
+        method: 'GET',
+        headers: { ...headers, Accept: 'text/plain, text/vtt, */*' },
+        timeoutMs: 15000,
+        responseType: 'text',
+      });
+      if (rawRes.ok && typeof rawRes.data === 'string' && rawRes.data.trim()) {
+        const parsed = parseSubtitleText(rawRes.data, `${sub.Name || 'online'}.${sub.Format || 'srt'}`);
+        if (parsed.cues.length > 0) {
+          const trackId = `online-${subId}`;
+          const track: LoadedSubtitleTrack = {
+            id: trackId,
+            label: sub.Name || '在线字幕',
+            source: 'local',
+            cues: parsed.cues,
+            detectedEncoding: parsed.detectedEncoding,
+          };
+          subtitleTracks.value = [...subtitleTracks.value.filter((t) => t.id !== trackId), track];
+          activeSubtitleId.value = trackId;
+          loaded = true;
+          showHud(`已加载在线字幕：${track.label}`);
+        }
+      }
+    }
+
+    if (loaded) {
+      pushToast('success', '在线字幕已下载并即时生效');
+    } else {
+      pushToast('info', '字幕已提交影库下载，稍后重播或切换轨道即可显示');
+    }
+  } catch {
+    pushToast('error', '在线字幕下载失败，请稍后重试');
+  } finally {
+    if (downloadingSubId.value === subId) {
+      downloadingSubId.value = '';
+    }
+  }
+}
+
+function openOnlineSubtitleTab(): void {
+  subtitlePopoverTab.value = 'online';
+  if (!onlineSubSearchedOnce.value && !onlineSubSearching.value) {
+    void searchOnlineSubtitles();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 移动端触控手势（左亮 / 右音 / 横拖进度 / 长按 2.0x 倍速）            */
+/* ------------------------------------------------------------------ */
+
+function clearLongPressTimer(): void {
+  if (longPressTimer !== null) {
+    window.clearTimeout(longPressTimer);
+    longPressTimer = null;
+  }
+}
+
+function endSpeedBoostIfActive(): void {
+  if (!isSpeedBoosting.value) return;
+  isSpeedBoosting.value = false;
+  if (videoRef.value) {
+    videoRef.value.playbackRate = preBoostSpeed;
+  }
+}
+
+function handleStageTouchStart(e: TouchEvent): void {
+  if (controlsVisible.value) {
+    resetIdleTimer();
+  }
+  if (e.touches.length !== 1) {
+    clearLongPressTimer();
+    endSpeedBoostIfActive();
+    touchMode = 'idle';
+    return;
+  }
+  const target = e.target as HTMLElement | null;
+  if (target && target.closest('[data-control="1"]')) return;
+  if (isMenuOpen() || errorText.value) return;
+
+  const rect = playerRootRef.value?.getBoundingClientRect();
+  if (!rect) return;
+  const touch = e.touches[0];
+
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+  touchStageWidth = Math.max(1, rect.width);
+  touchStageHeight = Math.max(1, rect.height);
+  touchInitialBrightness = softwareBrightness.value;
+  touchInitialVolume = muted.value ? 0 : volume.value;
+  touchInitialTime = currentTime.value;
+  touchSeekTarget = currentTime.value;
+  touchMode = 'pending';
+
+  clearLongPressTimer();
+  longPressTimer = window.setTimeout(() => {
+    longPressTimer = null;
+    if (touchMode !== 'pending') return;
+    const v = videoRef.value;
+    if (!v || v.paused) return;
+    touchMode = 'speed_boost';
+    preBoostSpeed = playbackRate.value;
+    isSpeedBoosting.value = true;
+    v.playbackRate = 2.0;
+    suppressNextClickUntil = Date.now() + 500;
+  }, 450);
+}
+
+function handleStageTouchMove(e: TouchEvent): void {
+  if (touchMode === 'idle' || e.touches.length !== 1) return;
+  if (touchMode === 'speed_boost') {
+    e.preventDefault();
+    return;
+  }
+
+  const touch = e.touches[0];
+  const dx = touch.clientX - touchStartX;
+  const dy = touch.clientY - touchStartY;
+
+  if (touchMode === 'pending') {
+    if (Math.hypot(dx, dy) < 14) return;
+    clearLongPressTimer();
+    if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+      if (duration.value > 0) {
+        touchMode = 'seek';
+      } else {
+        touchMode = 'idle';
+        return;
+      }
+    } else {
+      const rectLeft = playerRootRef.value?.getBoundingClientRect().left || 0;
+      touchMode = touchStartX - rectLeft < touchStageWidth / 2 ? 'brightness' : 'volume';
+    }
+  }
+
+  e.preventDefault();
+
+  if (touchMode === 'brightness') {
+    const delta = (-dy / Math.max(180, touchStageHeight * 0.55)) * 0.75;
+    const nextB = Math.max(0.25, Math.min(1, Number((touchInitialBrightness + delta).toFixed(2))));
+    softwareBrightness.value = nextB;
+    showHud(`亮度 ${Math.round(nextB * 100)}%`);
+  } else if (touchMode === 'volume') {
+    const v = videoRef.value;
+    if (!v) return;
+    const delta = -dy / Math.max(180, touchStageHeight * 0.55);
+    const nextV = Math.max(0, Math.min(1, Math.round((touchInitialVolume + delta) * 100) / 100));
+    v.volume = nextV;
+    v.muted = nextV <= 0.01;
+    volume.value = nextV;
+    muted.value = v.muted;
+    showHud(v.muted ? '已静音' : `音量 ${Math.round(nextV * 100)}%`);
+  } else if (touchMode === 'seek') {
+    const deltaSec = Math.round((dx / Math.max(240, touchStageWidth)) * 120);
+    const target = Math.max(0, Math.min(duration.value, touchInitialTime + deltaSec));
+    touchSeekTarget = target;
+    const actualDelta = Math.round(target - touchInitialTime);
+    const sign = actualDelta >= 0 ? '+' : '';
+    showHud(`${sign}${actualDelta}s → ${formatSubtitleClock(target)}`);
+  }
+}
+
+function handleStageTouchEnd(): void {
+  clearLongPressTimer();
+  const mode = touchMode;
+  touchMode = 'idle';
+
+  if (mode === 'speed_boost') {
+    endSpeedBoostIfActive();
+    suppressNextClickUntil = Date.now() + 350;
+    return;
+  }
+  if (mode === 'seek') {
+    jumpToTime(touchSeekTarget);
+    suppressNextClickUntil = Date.now() + 350;
+    resetIdleTimer();
+    return;
+  }
+  if (mode === 'brightness' || mode === 'volume') {
+    suppressNextClickUntil = Date.now() + 350;
+    resetIdleTimer();
+  }
+}
+
+function handleStageTouchCancel(): void {
+  clearLongPressTimer();
+  endSpeedBoostIfActive();
+  touchMode = 'idle';
 }
 
 /* ------------------------------------------------------------------ */
@@ -1259,7 +2041,8 @@ function isMenuOpen(): boolean {
     showAudioMenu.value ||
     showAspectMenu.value ||
     showEpisodeDrawer.value ||
-    showNextEpisodePrompt.value
+    showNextEpisodePrompt.value ||
+    showShortcutsModal.value
   );
 }
 
@@ -1353,6 +2136,7 @@ function handleRootMouseLeave(): void {
 }
 
 function handleStageClick(e: MouseEvent): void {
+  if (Date.now() < suppressNextClickUntil) return;
   const target = e.target as HTMLElement | null;
   if (target && target.closest('[data-control="1"]')) return;
 
@@ -1420,6 +2204,15 @@ function handleClose(): void {
 
 function handleKeydown(e: KeyboardEvent): void {
   if (!activePlayback.value) return;
+
+  if (showShortcutsModal.value) {
+    if (e.key === 'Escape' || e.key === '?' || e.key.toLowerCase() === 'h') {
+      e.preventDefault();
+      showShortcutsModal.value = false;
+    }
+    return;
+  }
+
   const target = e.target as HTMLElement | null;
   if (target) {
     const tag = target.tagName;
@@ -1468,6 +2261,12 @@ function handleKeydown(e: KeyboardEvent): void {
     return;
   }
 
+  if (e.key === '?') {
+    e.preventDefault();
+    showShortcutsModal.value = !showShortcutsModal.value;
+    return;
+  }
+
   const k = e.key.toLowerCase();
   if (k === 'm') {
     e.preventDefault();
@@ -1486,6 +2285,22 @@ function handleKeydown(e: KeyboardEvent): void {
     } else {
       handleEnableFirstSubtitle();
     }
+    return;
+  }
+  if (k === 'i') {
+    e.preventDefault();
+    showStatsOverlay.value = !showStatsOverlay.value;
+    showHud(showStatsOverlay.value ? '已显示实时播放参数' : '已隐藏播放参数');
+    return;
+  }
+  if (k === 's') {
+    e.preventDefault();
+    handleSmartSkipShortcut();
+    return;
+  }
+  if (k === 'h') {
+    e.preventDefault();
+    showShortcutsModal.value = !showShortcutsModal.value;
     return;
   }
   if (k === 'n' && nextEpisode.value) {
@@ -1535,6 +2350,8 @@ function bootstrapPlaybackSession(): void {
     void ensureEpisodeListLoaded();
   }
 
+  void loadSkipPrefsAndChapters();
+
   if (!isAudioSwitch) {
     const defaultSub = subtitleStreams.value.find((s) => s.IsDefault);
     if (defaultSub) {
@@ -1552,6 +2369,9 @@ watch(activePlayback, (pb, prev) => {
     window.clearTimeout(pendingMountTimer);
     pendingMountTimer = null;
   }
+  clearLongPressTimer();
+  endSpeedBoostIfActive();
+  touchMode = 'idle';
 
   const sameItemAudioSwitch =
     Boolean(pb && prev && pb.item.Id === prev.item.Id && pendingAudioItemId.value === pb.item.Id);
@@ -1562,13 +2382,23 @@ watch(activePlayback, (pb, prev) => {
   cancelNextEpisodeCountdown(false);
   closeAllMenus();
   showEpisodeDrawer.value = false;
+  showShortcutsModal.value = false;
 
   if (!sameItemAudioSwitch) {
     playbackRate.value = 1;
+    aspectMode.value = 'fit';
+    videoZoom.value = 1;
+    videoRotate.value = 0;
     subtitleOffset.value = 0;
     subtitleTracks.value = [];
     activeSubtitleId.value = '';
     loadingSubtitleId.value = '';
+    subtitlePopoverTab.value = 'settings';
+    onlineSubResults.value = [];
+    onlineSubError.value = '';
+    onlineSubSearchedOnce.value = false;
+    downloadedSubIds.value = [];
+    onlineSubSearchSeq += 1;
     subtitleFetchSeq += 1;
     nextPromptDismissed.value = false;
     episodeList.value = [];
@@ -1628,6 +2458,8 @@ onBeforeUnmount(() => {
     window.clearTimeout(pendingMountTimer);
     pendingMountTimer = null;
   }
+  clearLongPressTimer();
+  endSpeedBoostIfActive();
   cancelNextEpisodeCountdown(false);
 
   if (activePlayback.value) {
@@ -1642,6 +2474,7 @@ onBeforeUnmount(() => {
     <div
       v-if="activePlayback"
       ref="playerRootRef"
+      data-cinema-dark="true"
       class="fixed inset-0 z-[90] select-none overflow-hidden bg-black text-[#EEF0F5]"
       :class="pointerHidden && !controlsVisible ? 'cursor-none' : ''"
       @mousemove="handleRootMouseMove"
@@ -1650,7 +2483,7 @@ onBeforeUnmount(() => {
       @dragover="handleRootDragOver"
       @dragleave="handleRootDragLeave"
       @drop="handleRootDrop"
-      @touchstart.passive="resetIdleTimer"
+      @touchstart.passive="controlsVisible && resetIdleTimer()"
     >
       <!-- 背景层：片源剧照微暗氛围 -->
       <div
@@ -1667,7 +2500,7 @@ onBeforeUnmount(() => {
         ref="videoRef"
         playsinline
         preload="auto"
-        class="pointer-events-none absolute inset-0 h-full w-full bg-black"
+        class="pointer-events-none absolute inset-0 h-full w-full bg-black transition-transform duration-150 ease-out"
         @playing="handleVideoPlaying"
         @pause="handleVideoPause"
         @ended="handleVideoEnded"
@@ -1681,12 +2514,51 @@ onBeforeUnmount(() => {
         @error="handleVideoError"
       />
 
-      <!-- 空白画布手势捕获层 -->
+      <!-- 移动端软件亮度调暗层（25%-100%，不影响控制栏与字幕） -->
       <div
-        class="absolute inset-0 z-[5]"
+        class="pointer-events-none absolute inset-0 z-[4] bg-black transition-opacity duration-75"
+        :style="{ opacity: Math.max(0, Math.min(0.75, 1 - softwareBrightness)) }"
+      />
+
+      <!-- 空白画布手势捕获层（单击/双击/左滑亮度/右滑音量/横滑快进/长按 2x 倍速） -->
+      <div
+        class="absolute inset-0 z-[5] touch-none"
         :class="pointerHidden && !controlsVisible ? 'cursor-none' : 'cursor-default'"
         @click="handleStageClick"
         @dblclick="handleStageDoubleClick"
+        @touchstart="handleStageTouchStart"
+        @touchmove="handleStageTouchMove"
+        @touchend="handleStageTouchEnd"
+        @touchcancel="handleStageTouchCancel"
+      />
+
+      <!-- 长按 2.0x 临时倍速提示胶囊 -->
+      <transition
+        enter-active-class="transition duration-150 ease-out"
+        enter-from-class="opacity-0 -translate-y-2 scale-95"
+        enter-to-class="opacity-100 translate-y-0 scale-100"
+        leave-active-class="transition duration-150 ease-in"
+        leave-from-class="opacity-100 translate-y-0 scale-100"
+        leave-to-class="opacity-0 -translate-y-2 scale-95"
+      >
+        <div
+          v-if="isSpeedBoosting"
+          class="pointer-events-none absolute left-1/2 top-5 z-40 -translate-x-1/2"
+        >
+          <div
+            class="flex items-center gap-1.5 rounded-full border border-[#E5B869]/50 bg-[#0D0F14]/88 px-4 py-1.5 text-xs font-semibold text-[#F3D396] shadow-2xl backdrop-blur-xl"
+          >
+            <FastForward class="h-3.5 w-3.5 text-[#E5B869]" />
+            <span>2.0x 倍速播放中</span>
+          </div>
+        </div>
+      </transition>
+
+      <!-- 实时播放参数透明角标 HUD (按 I 键切换) -->
+      <PlayerStatsOverlay
+        :visible="showStatsOverlay"
+        variant="hud"
+        :stats="cinemaStatsInfo"
       />
 
       <!-- 加载与缓冲提示 -->
@@ -1854,6 +2726,33 @@ onBeforeUnmount(() => {
             <span>{{ playMode === 'direct' ? '原画直连' : '兼容流畅' }}</span>
           </button>
 
+          <!-- 实时播放参数 (I) -->
+          <button
+            type="button"
+            data-control="1"
+            class="grid h-9 w-9 place-items-center rounded-full border backdrop-blur-md transition"
+            :class="
+              showStatsOverlay
+                ? 'border-[#E5B869]/60 bg-[#E5B869]/20 text-[#F3D396]'
+                : 'border-white/10 bg-black/40 text-white/90 hover:border-[#E5B869]/50 hover:bg-white/15 hover:text-[#E5B869]'
+            "
+            title="实时播放参数 (I)"
+            @click.stop="showStatsOverlay = !showStatsOverlay"
+          >
+            <Activity class="h-4 w-4" />
+          </button>
+
+          <!-- 快捷键与手势说明 (?) -->
+          <button
+            type="button"
+            data-control="1"
+            class="grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-black/40 text-white/90 backdrop-blur-md transition hover:border-[#E5B869]/50 hover:bg-white/15 hover:text-[#E5B869]"
+            title="快捷键与手势说明 (?)"
+            @click.stop="showShortcutsModal = true"
+          >
+            <HelpCircle class="h-4 w-4" />
+          </button>
+
           <!-- 本机播放器打开 -->
           <button
             type="button"
@@ -1896,6 +2795,45 @@ onBeforeUnmount(() => {
           >
             {{ hudText }}
           </div>
+        </div>
+      </transition>
+
+      <!-- 跳过片头 / 跳过片尾浮动快捷胶囊 (S) -->
+      <transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0 translate-y-2 scale-95"
+        enter-to-class="opacity-100 translate-y-0 scale-100"
+        leave-active-class="transition duration-150 ease-in"
+        leave-from-class="opacity-100 translate-y-0 scale-100"
+        leave-to-class="opacity-0 translate-y-2 scale-95"
+      >
+        <div
+          v-if="showSkipIntroPill || showSkipOutroPill"
+          data-control="1"
+          class="absolute left-4 z-30 transition-all duration-200 sm:left-6"
+          :class="controlsVisible ? 'bottom-[120px] sm:bottom-[132px]' : 'bottom-6 sm:bottom-8'"
+          @click.stop
+        >
+          <button
+            v-if="showSkipIntroPill"
+            type="button"
+            class="gold-btn flex items-center gap-1.5 rounded-full px-4 py-2 text-xs shadow-2xl"
+            @click.stop="handleSkipIntroNow"
+          >
+            <FastForward class="h-3.5 w-3.5" />
+            <span>跳过片头 (+{{ skipIntroDeltaSec }}s)</span>
+            <kbd class="hidden rounded bg-black/20 px-1.5 py-0.5 font-mono text-[10px] sm:inline">S</kbd>
+          </button>
+          <button
+            v-else-if="showSkipOutroPill"
+            type="button"
+            class="gold-btn flex items-center gap-1.5 rounded-full px-4 py-2 text-xs shadow-2xl"
+            @click.stop="handleSkipOutroNow"
+          >
+            <SkipForward class="h-3.5 w-3.5" />
+            <span>跳过片尾 · 下一集</span>
+            <kbd class="hidden rounded bg-black/20 px-1.5 py-0.5 font-mono text-[10px] sm:inline">S</kbd>
+          </button>
         </div>
       </transition>
 
@@ -2138,17 +3076,17 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <!-- 画面比例 -->
+            <!-- 画面比例、缩放与旋转 -->
             <button
               type="button"
               data-control="1"
               class="grid h-9 w-9 place-items-center rounded-full transition hover:bg-white/15"
               :class="
-                showAspectMenu || aspectMode !== 'fit'
+                showAspectMenu || hasCustomGeometry
                   ? 'bg-[#E5B869]/18 text-[#E5B869]'
                   : 'text-white/85'
               "
-              title="画面比例（适应 / 裁切 / 铺满）"
+              title="画面比例、缩放、旋转与片头跳过"
               @click.stop="toggleAspectMenu"
             >
               <Monitor class="h-[18px] w-[18px]" />
@@ -2281,7 +3219,7 @@ onBeforeUnmount(() => {
           @click.stop
         >
           <div class="flex items-center justify-between border-b border-white/10 px-4 py-3">
-            <h3 class="text-sm font-semibold text-white">字幕设置</h3>
+            <h3 class="text-sm font-semibold text-white">字幕与在线搜字幕</h3>
             <button
               type="button"
               class="grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
@@ -2292,7 +3230,147 @@ onBeforeUnmount(() => {
             </button>
           </div>
 
-          <div class="max-h-[60vh] space-y-4 overflow-y-auto px-4 py-3.5">
+          <!-- 字幕设置 / 在线搜字幕 切换条 -->
+          <div class="grid grid-cols-2 gap-1.5 border-b border-white/10 px-4 py-2.5">
+            <button
+              type="button"
+              class="rounded-xl py-1.5 text-xs font-medium transition"
+              :class="
+                subtitlePopoverTab === 'settings'
+                  ? 'bg-[#E5B869]/22 text-[#F3D396] ring-1 ring-[#E5B869]/45'
+                  : 'bg-white/[0.05] text-white/75 hover:bg-white/10'
+              "
+              @click.stop="subtitlePopoverTab = 'settings'"
+            >
+              字幕设置
+            </button>
+            <button
+              type="button"
+              class="flex items-center justify-center gap-1 rounded-xl py-1.5 text-xs font-medium transition"
+              :class="
+                subtitlePopoverTab === 'online'
+                  ? 'bg-[#E5B869]/22 text-[#F3D396] ring-1 ring-[#E5B869]/45'
+                  : 'bg-white/[0.05] text-white/75 hover:bg-white/10'
+              "
+              @click.stop="openOnlineSubtitleTab"
+            >
+              <Search class="h-3.5 w-3.5" />
+              <span>在线搜字幕</span>
+            </button>
+          </div>
+
+          <!-- 标签 2：在线搜索与一键下载字幕 -->
+          <div
+            v-if="subtitlePopoverTab === 'online'"
+            class="max-h-[58vh] space-y-3 overflow-y-auto px-4 py-3.5"
+          >
+            <div class="flex items-center gap-1.5">
+              <button
+                v-for="opt in onlineSubLangOptions"
+                :key="opt.value"
+                type="button"
+                class="flex-1 rounded-lg py-1.5 text-xs font-medium transition"
+                :class="
+                  onlineSubLang === opt.value
+                    ? 'bg-[#E5B869]/22 text-[#F3D396] ring-1 ring-[#E5B869]/50'
+                    : 'bg-white/[0.06] text-white/75 hover:bg-white/12'
+                "
+                @click.stop="
+                  onlineSubLang = opt.value;
+                  searchOnlineSubtitles();
+                "
+              >
+                {{ opt.label }}
+              </button>
+              <button
+                type="button"
+                class="gold-btn flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs"
+                :disabled="onlineSubSearching"
+                @click.stop="searchOnlineSubtitles"
+              >
+                <Loader2 v-if="onlineSubSearching" class="h-3.5 w-3.5 animate-spin" />
+                <Search v-else class="h-3.5 w-3.5" />
+                <span>搜索</span>
+              </button>
+            </div>
+
+            <div
+              v-if="onlineSubSearching"
+              class="flex items-center justify-center gap-2 py-8 text-xs text-white/65"
+            >
+              <Loader2 class="h-4 w-4 animate-spin text-[#E5B869]" />
+              <span>正在检索在线字幕...</span>
+            </div>
+
+            <div
+              v-else-if="onlineSubError"
+              class="rounded-xl border border-[#E5484D]/30 bg-[#E5484D]/12 px-3 py-2.5 text-xs leading-relaxed text-[#F28488]"
+            >
+              {{ onlineSubError }}
+            </div>
+
+            <div
+              v-else-if="onlineSubSearchedOnce && onlineSubResults.length === 0"
+              class="rounded-xl bg-white/[0.04] px-3 py-3 text-xs leading-relaxed text-white/55"
+            >
+              暂未检索到匹配的在线字幕，可切换语言或确认影库已配置字幕插件。
+            </div>
+
+            <div v-else class="space-y-2">
+              <div
+                v-for="(sub, idx) in onlineSubResults"
+                :key="sub.Id || idx"
+                class="rounded-xl border border-white/10 bg-white/[0.04] p-2.5"
+              >
+                <p class="break-words text-xs font-medium leading-snug text-white/92">
+                  {{ sub.Name || '在线匹配字幕' }}
+                </p>
+                <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-white/55">
+                  <span
+                    v-if="sub.Format"
+                    class="rounded bg-white/12 px-1.5 py-0.5 font-medium uppercase text-white/80"
+                  >
+                    {{ sub.Format }}
+                  </span>
+                  <span
+                    v-if="sub.IsHashMatch"
+                    class="rounded bg-[#4CC38A]/18 px-1.5 py-0.5 font-medium text-[#4CC38A]"
+                  >
+                    精准匹配
+                  </span>
+                  <span v-if="sub.ProviderName">{{ sub.ProviderName }}</span>
+                  <span v-if="sub.DownloadCount" class="tabular-nums">{{ sub.DownloadCount }} 次下载</span>
+                </div>
+                <button
+                  type="button"
+                  class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-medium transition"
+                  :class="
+                    sub.Id && downloadedSubIds.includes(sub.Id)
+                      ? 'border border-[#4CC38A]/35 bg-[#4CC38A]/15 text-[#4CC38A]'
+                      : 'gold-btn'
+                  "
+                  :disabled="Boolean(downloadingSubId)"
+                  @click.stop="downloadAndApplyOnlineSubtitle(sub)"
+                >
+                  <Loader2 v-if="downloadingSubId === sub.Id" class="h-3.5 w-3.5 animate-spin" />
+                  <Check v-else-if="sub.Id && downloadedSubIds.includes(sub.Id)" class="h-3.5 w-3.5" />
+                  <Download v-else class="h-3.5 w-3.5" />
+                  <span>
+                    {{
+                      downloadingSubId === sub.Id
+                        ? '正在下载并加载...'
+                        : sub.Id && downloadedSubIds.includes(sub.Id)
+                          ? '已下载并应用'
+                          : '一键下载并应用'
+                    }}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 标签 1：原有字幕设置 -->
+          <div v-else class="max-h-[58vh] space-y-4 overflow-y-auto px-4 py-3.5">
             <!-- 字幕总开关 -->
             <div class="flex items-center justify-between">
               <span class="text-sm text-white/85">显示字幕</span>
@@ -2551,7 +3629,7 @@ onBeforeUnmount(() => {
         </div>
       </transition>
 
-      <!-- 画面比例菜单 -->
+      <!-- 画面比例 / 缩放 / 旋转与片头跳过菜单 -->
       <transition
         enter-active-class="transition duration-150 ease-out"
         enter-from-class="opacity-0 translate-y-2"
@@ -2562,28 +3640,151 @@ onBeforeUnmount(() => {
       >
         <div
           v-if="showAspectMenu"
-          class="absolute bottom-24 right-4 z-40 w-56 overflow-hidden rounded-2xl border border-white/10 bg-[#101319]/92 p-1.5 shadow-2xl backdrop-blur-xl sm:right-6"
+          class="absolute bottom-24 right-4 z-40 max-h-[68vh] w-72 max-w-[90vw] overflow-y-auto rounded-2xl border border-white/10 bg-[#101319]/94 p-3 shadow-2xl backdrop-blur-xl sm:right-6"
           @click.stop
         >
-          <div class="px-3 py-1.5 text-[11px] font-medium text-white/45">画面比例</div>
-          <button
-            v-for="opt in aspectOptions"
-            :key="opt.value"
-            type="button"
-            class="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition"
-            :class="
-              aspectMode === opt.value
-                ? 'bg-[#E5B869]/18 text-[#F3D396]'
-                : 'text-white/85 hover:bg-white/10'
-            "
-            @click.stop="setAspectMode(opt.value)"
-          >
-            <div>
-              <div class="text-sm font-medium">{{ opt.label }}</div>
-              <div class="text-[11px] text-white/45">{{ opt.desc }}</div>
+          <div class="mb-2 flex items-center justify-between px-1">
+            <span class="text-xs font-semibold text-white">画面调节与片头跳过</span>
+            <button
+              v-if="hasCustomGeometry"
+              type="button"
+              class="text-[11px] font-medium text-[#E5B869] hover:underline"
+              @click.stop="resetVideoGeometry"
+            >
+              恢复默认
+            </button>
+          </div>
+
+          <!-- 画面比例 -->
+          <div class="space-y-1">
+            <div class="px-1 text-[11px] font-medium text-white/45">画面比例</div>
+            <button
+              v-for="opt in aspectOptions"
+              :key="opt.value"
+              type="button"
+              class="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition"
+              :class="
+                aspectMode === opt.value
+                  ? 'bg-[#E5B869]/18 text-[#F3D396]'
+                  : 'text-white/85 hover:bg-white/10'
+              "
+              @click.stop="setAspectMode(opt.value)"
+            >
+              <div>
+                <div class="text-xs font-medium">{{ opt.label }}</div>
+                <div class="text-[10px] text-white/45">{{ opt.desc }}</div>
+              </div>
+              <Check v-if="aspectMode === opt.value" class="h-3.5 w-3.5 shrink-0 text-[#E5B869]" />
+            </button>
+          </div>
+
+          <!-- 画面缩放 -->
+          <div class="mt-3 space-y-1.5 border-t border-white/10 pt-3">
+            <div class="px-1 text-[11px] font-medium text-white/45">画面缩放</div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button
+                v-for="z in zoomOptions"
+                :key="z.value"
+                type="button"
+                class="rounded-lg py-1.5 text-xs font-medium tabular-nums transition"
+                :class="
+                  videoZoom === z.value
+                    ? 'bg-[#E5B869]/22 text-[#F3D396] ring-1 ring-[#E5B869]/50'
+                    : 'bg-white/[0.06] text-white/80 hover:bg-white/12'
+                "
+                @click.stop="setVideoZoom(z.value)"
+              >
+                {{ z.label }}
+              </button>
             </div>
-            <Check v-if="aspectMode === opt.value" class="h-4 w-4 shrink-0 text-[#E5B869]" />
-          </button>
+          </div>
+
+          <!-- 画面旋转 -->
+          <div class="mt-3 space-y-1.5 border-t border-white/10 pt-3">
+            <div class="px-1 text-[11px] font-medium text-white/45">画面旋转</div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button
+                v-for="deg in rotateOptions"
+                :key="deg"
+                type="button"
+                class="rounded-lg py-1.5 text-xs font-medium tabular-nums transition"
+                :class="
+                  videoRotate === deg
+                    ? 'bg-[#E5B869]/22 text-[#F3D396] ring-1 ring-[#E5B869]/50'
+                    : 'bg-white/[0.06] text-white/80 hover:bg-white/12'
+                "
+                @click.stop="setVideoRotate(deg)"
+              >
+                {{ deg }}°
+              </button>
+            </div>
+          </div>
+
+          <!-- 跳过片头 / 片尾 -->
+          <div class="mt-3 space-y-2 border-t border-white/10 pt-3">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs font-medium text-white/85">跳过片头 / 片尾</span>
+              <button
+                type="button"
+                role="switch"
+                :aria-checked="skipEnabled"
+                class="relative h-5 w-10 rounded-full transition"
+                :class="skipEnabled ? 'bg-[#E5B869]' : 'bg-white/20'"
+                @click.stop="toggleSkipEnabled"
+              >
+                <span
+                  class="absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform"
+                  :class="skipEnabled ? 'translate-x-5' : 'translate-x-0.5'"
+                />
+              </button>
+            </div>
+            <p
+              v-if="chapterDetectedLabel"
+              class="rounded-lg bg-[#E5B869]/12 px-2 py-1 text-[10px] text-[#F3D396]"
+            >
+              {{ chapterDetectedLabel }}
+            </p>
+            <div class="flex items-center justify-between px-1 text-xs">
+              <span class="text-white/60">片头时长</span>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  class="rounded bg-white/10 px-2 py-0.5 text-[11px] text-white/85 hover:bg-white/20"
+                  @click.stop="adjustSkipIntroSec(-15)"
+                >
+                  -15s
+                </button>
+                <span class="w-10 text-center tabular-nums text-[#F3D396]">{{ skipIntroSec }}s</span>
+                <button
+                  type="button"
+                  class="rounded bg-white/10 px-2 py-0.5 text-[11px] text-white/85 hover:bg-white/20"
+                  @click.stop="adjustSkipIntroSec(15)"
+                >
+                  +15s
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between px-1 text-xs">
+              <span class="text-white/60">片尾时长</span>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  class="rounded bg-white/10 px-2 py-0.5 text-[11px] text-white/85 hover:bg-white/20"
+                  @click.stop="adjustSkipOutroSec(-15)"
+                >
+                  -15s
+                </button>
+                <span class="w-10 text-center tabular-nums text-[#F3D396]">{{ skipOutroSec }}s</span>
+                <button
+                  type="button"
+                  class="rounded bg-white/10 px-2 py-0.5 text-[11px] text-white/85 hover:bg-white/20"
+                  @click.stop="adjustSkipOutroSec(15)"
+                >
+                  +15s
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </transition>
 
@@ -2749,6 +3950,9 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </transition>
+
+      <!-- 快捷键与触控手势帮助弹窗 -->
+      <ShortcutsHelpModal :open="showShortcutsModal" @close="showShortcutsModal = false" />
     </div>
   </Teleport>
 </template>

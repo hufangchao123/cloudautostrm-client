@@ -42,11 +42,12 @@ const durationText = computed(() => formatRuntimeTicks(props.episode.RunTimeTick
         class="h-full w-full object-cover transition-[filter] duration-150 group-hover:brightness-105"
         @error="imgBroken = true"
       />
-      <div v-else class="flex h-full w-full items-center justify-center text-[#6F7687]">
+      <div v-else class="poster-fallback flex h-full w-full items-center justify-center text-[#6F7687]">
         <Film class="h-7 w-7 text-[#E5B869]/40" :stroke-width="1.5" />
       </div>
 
       <div
+        data-cinema-dark="true"
         class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
       >
         <div
@@ -58,6 +59,7 @@ const durationText = computed(() => formatRuntimeTicks(props.episode.RunTimeTick
 
       <div
         v-if="episode.IndexNumber !== undefined"
+        data-cinema-dark="true"
         class="absolute left-2 top-2 rounded-[6px] bg-[#0A0C10]/80 px-2 py-0.5 text-[11px] font-medium text-[#EEF0F5] backdrop-blur-md tabular-nums"
       >
         第 {{ episode.IndexNumber }} 集
@@ -65,13 +67,18 @@ const durationText = computed(() => formatRuntimeTicks(props.episode.RunTimeTick
 
       <div
         v-if="episode.UserData?.Played"
+        data-cinema-dark="true"
         class="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-[6px] bg-[#4CC38A]/90 text-[#0A0C10]"
         title="已看完"
       >
         <Check class="h-3 w-3 stroke-[2.5]" />
       </div>
 
-      <div v-if="progressPct > 0 && progressPct < 98" class="absolute inset-x-0 bottom-0 h-1 bg-black/70">
+      <div
+        v-if="progressPct > 0 && progressPct < 98"
+        data-cinema-dark="true"
+        class="absolute inset-x-0 bottom-0 h-1 bg-black/70"
+      >
         <div class="h-full bg-[#E5B869]" :style="{ width: `${progressPct}%` }" />
       </div>
     </div>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { Check, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next';
+import { Check, Lock, Plus, RefreshCw, Trash2, Unlock, X, Zap } from 'lucide-vue-next';
 import {
   activeLine,
   activeProfile,
@@ -12,6 +12,13 @@ import {
   showLineModal,
   switchActiveLine,
 } from '@/stores/appState';
+import {
+  autoSelectFastest,
+  lockedLineId,
+  selectFastestHealthyLine,
+  setAutoSelectFastest,
+  toggleLockLine,
+} from '@/composables/useSmartRouting';
 
 const newName = ref('');
 const newUrl = ref('');
@@ -64,6 +71,27 @@ function handlePickLine(lineId: string): void {
   switchActiveLine(lineId);
   showLineModal.value = false;
 }
+
+async function handlePickFastest(): Promise<void> {
+  if (testing.value) return;
+  testing.value = true;
+  try {
+    const best = await selectFastestHealthyLine({ silent: false, force: true });
+    if (best) {
+      pushToast('success', `已切换至当前最快线路：${best.name}`);
+      showLineModal.value = false;
+    } else {
+      pushToast('info', '暂未检测到更快的可用线路');
+    }
+  } finally {
+    testing.value = false;
+  }
+}
+
+function handleToggleLock(lineId: string, lineName: string): void {
+  const locked = toggleLockLine(lineId);
+  pushToast('info', locked ? `已锁定使用「${lineName}」，不再自动切线` : '已解除线路锁定');
+}
 </script>
 
 <template>
@@ -93,6 +121,39 @@ function handlePickLine(lineId: string): void {
         </div>
 
         <div class="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+          <!-- Smart Auto-Routing Strip -->
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-white/[0.06] bg-[#12151C] px-4 py-3">
+            <div class="min-w-0">
+              <p class="text-xs font-medium text-[#EEF0F5]">启动与切换网络时自动选最快线路</p>
+              <p class="mt-0.5 text-[11px] text-[#7E8597]">
+                {{ lockedLineId ? '当前已手动锁定指定线路，解锁后恢复自动优选' : '在家自动走内网直连，出门自动切低延迟边缘节点' }}
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="ghost-btn flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-xs text-[#F3D396]"
+                :disabled="testing"
+                @click="handlePickFastest"
+              >
+                <Zap class="h-3.5 w-3.5 text-[#E5B869]" />
+                <span>一键选最快</span>
+              </button>
+              <button
+                type="button"
+                class="rounded-[8px] border px-2.5 py-1 text-xs font-medium transition-colors"
+                :class="
+                  autoSelectFastest
+                    ? 'border-[#E5B869]/45 bg-[#E5B869]/15 text-[#E5B869]'
+                    : 'border-white/[0.08] bg-white/[0.04] text-[#8C93A4]'
+                "
+                @click="setAutoSelectFastest(!autoSelectFastest)"
+              >
+                {{ autoSelectFastest ? '已开启' : '已关闭' }}
+              </button>
+            </div>
+          </div>
+
           <!-- Existing lines -->
           <div class="space-y-2.5">
             <div class="flex items-center justify-between">
@@ -151,6 +212,21 @@ function handlePickLine(lineId: string): void {
                 >
                   {{ latencies[line.id].ok ? `${latencies[line.id].ms} ms` : '暂不可达' }}
                 </span>
+
+                <button
+                  type="button"
+                  class="rounded-[8px] p-1.5 transition-colors"
+                  :class="
+                    lockedLineId === line.id
+                      ? 'bg-[#E5B869]/15 text-[#E5B869]'
+                      : 'text-[#6F7687] hover:bg-white/[0.08] hover:text-[#EEF0F5]'
+                  "
+                  :title="lockedLineId === line.id ? '点击解除线路锁定' : '锁定此线路（不自动切线）'"
+                  @click.stop="handleToggleLock(line.id, line.name)"
+                >
+                  <Lock v-if="lockedLineId === line.id" class="h-3.5 w-3.5" />
+                  <Unlock v-else class="h-3.5 w-3.5" />
+                </button>
 
                 <button
                   v-if="(activeProfile?.lines.length || 0) > 1"

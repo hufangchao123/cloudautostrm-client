@@ -3,10 +3,12 @@ import { computed, ref } from 'vue';
 import {
   CheckCircle2,
   LogIn,
+  Moon,
   Play,
   Plus,
   Radio,
   RefreshCw,
+  Sun,
   Trash2,
 } from 'lucide-vue-next';
 import {
@@ -16,7 +18,9 @@ import {
   profiles,
   pushToast,
   removeSavedProfile,
+  resolvedTheme,
   saveAuthenticatedProfile,
+  toggleTheme,
 } from '@/stores/appState';
 import { authenticateByName, normalizeBaseUrl, pingEmbyLine } from '@/services/emby';
 import type { EdgeLine } from '@/types/media';
@@ -179,26 +183,39 @@ async function handleLogin(): Promise<void> {
 
     <!-- Subtle calm overhead cinema vignette -->
     <div
-      class="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.035),transparent_70%)]"
+      class="login-vignette pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.035),transparent_70%)]"
     />
 
     <div class="relative z-10 flex-1 overflow-y-auto px-4 py-8 sm:px-6 sm:py-10">
       <div class="mx-auto w-full max-w-[920px]">
         <!-- Quiet Brand Header -->
-        <div class="mb-7 flex items-center gap-3.5">
-          <div
-            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-white/[0.08] bg-[#141821]"
+        <div class="mb-7 flex flex-wrap items-center justify-between gap-3.5">
+          <div class="flex items-center gap-3.5">
+            <div
+              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-white/[0.08] bg-[#141821]"
+            >
+              <Play class="ml-0.5 h-5 w-5 fill-[#E5B869] text-[#E5B869]" />
+            </div>
+            <div>
+              <h1 class="text-xl font-semibold tracking-tight text-[#EEF0F5] sm:text-2xl">
+                连接我的私享影院
+              </h1>
+              <p class="mt-0.5 text-[13px] text-[#8C93A4]">
+                支持多条观影线路秒切换、本机播放器直连与自备网盘扫码
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="ghost-btn flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-xs font-medium"
+            :title="resolvedTheme === 'dark' ? '切换为浅暖石白（浅色）' : '切换为深邃黑曜石（暗色）'"
+            @click="toggleTheme()"
           >
-            <Play class="ml-0.5 h-5 w-5 fill-[#E5B869] text-[#E5B869]" />
-          </div>
-          <div>
-            <h1 class="text-xl font-semibold tracking-tight text-[#EEF0F5] sm:text-2xl">
-              连接我的私享影院
-            </h1>
-            <p class="mt-0.5 text-[13px] text-[#8C93A4]">
-              支持多条观影线路秒切换、本机播放器直连与自备网盘扫码
-            </p>
-          </div>
+            <Sun v-if="resolvedTheme === 'dark'" class="h-3.5 w-3.5 text-[#E5B869]" />
+            <Moon v-else class="h-3.5 w-3.5 text-[#E5B869]" />
+            <span>{{ resolvedTheme === 'dark' ? '浅色外观' : '暗色外观' }}</span>
+          </button>
         </div>
 
         <!-- Saved Profiles -->

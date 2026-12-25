@@ -12,11 +12,11 @@ import { dismissToast, toasts } from '@/stores/appState';
         <div
           v-for="item in toasts"
           :key="item.id"
-          class="pointer-events-auto flex items-start gap-2.5 rounded-[12px] border px-3.5 py-2.5 text-[13px] shadow-cinema backdrop-blur-xl"
+          class="toast-item pointer-events-auto flex items-start gap-2.5 rounded-[12px] border px-3.5 py-2.5 text-[13px] shadow-cinema backdrop-blur-xl"
           :class="{
-            'border-[#4CC38A]/25 bg-[#111916]/95 text-[#D8F3E5]': item.kind === 'success',
-            'border-[#E5484D]/30 bg-[#1D1215]/95 text-[#FAD4D6]': item.kind === 'error',
-            'border-[#E5B869]/25 bg-[#181611]/95 text-[#F6E4C0]': item.kind === 'info',
+            'toast-success border-[#4CC38A]/25 bg-[#111916]/95 text-[#D8F3E5]': item.kind === 'success',
+            'toast-error border-[#E5484D]/30 bg-[#1D1215]/95 text-[#FAD4D6]': item.kind === 'error',
+            'toast-info border-[#E5B869]/25 bg-[#181611]/95 text-[#F6E4C0]': item.kind === 'info',
           }"
         >
           <CheckCircle2 v-if="item.kind === 'success'" class="mt-0.5 h-4 w-4 shrink-0 text-[#4CC38A]" />

@@ -1,6 +1,6 @@
 {
   "name": "cloudautostrm-client",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "author": "CloudAutoStrm",
   "description": "CloudAutoStrm 跨端观影客户端（Windows 桌面端与 Android 端）",
@@ -12,8 +12,8 @@
     "preview": "vite preview",
     "electron:dev": "vite build && electron .",
     "electron:pack:dir": "npm run build && electron-builder --win dir",
-    "electron:build:win": "npm run build && electron-builder --win portable",
-    "electron:build:mac": "npm run build && electron-builder --mac --arm64 --x64 --config apple-ios/mac-electron-builder.json",
+    "electron:build:win": "npm run build && electron-builder --win portable --publish never",
+    "electron:build:mac": "npm run build && electron-builder --mac --arm64 --x64 --config apple-ios/mac-electron-builder.json --publish never",
     "android:sync": "npm run build && cap sync android",
     "ios:sync": "npm run build && cap sync ios && bash apple-ios/apply-ios-overlay.sh"
   },

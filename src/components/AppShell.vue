@@ -5,9 +5,11 @@ import {
   Cloud,
   Film,
   Home,
+  Moon,
   Play,
   Radio,
   Search,
+  Sun,
   User,
 } from 'lucide-vue-next';
 import {
@@ -17,7 +19,9 @@ import {
   latencies,
   navigateTab,
   platformKind,
+  resolvedTheme,
   showLineModal,
+  toggleTheme,
 } from '@/stores/appState';
 import type { AppTab } from '@/types/media';
 
@@ -128,14 +132,27 @@ const navItems: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
           </button>
         </nav>
 
-        <!-- Minimal Uncluttered Footer -->
-        <div class="mt-4 border-t border-white/[0.06] px-2.5 pt-3">
-          <p class="truncate text-[12px] font-medium text-[#C8CDD8]">
-            {{ activeProfile?.username || '观众' }}
-          </p>
-          <p class="mt-0.5 truncate text-[11px] text-[#6B7284] tabular-nums">
-            已配置 {{ activeProfile?.lines.length || 1 }} 条观影线路
-          </p>
+        <!-- Minimal Uncluttered Footer with 1-Click Theme Toggle -->
+        <div class="mt-4 flex items-center justify-between gap-2 border-t border-white/[0.06] px-2.5 pt-3">
+          <div class="min-w-0">
+            <p class="truncate text-[12px] font-medium text-[#C8CDD8]">
+              {{ activeProfile?.username || '观众' }}
+            </p>
+            <p class="mt-0.5 truncate text-[11px] text-[#6B7284] tabular-nums">
+              已配置 {{ activeProfile?.lines.length || 1 }} 条观影线路
+            </p>
+          </div>
+          <button
+            type="button"
+            class="ghost-btn flex h-8 shrink-0 items-center gap-1.5 rounded-[9px] px-2.5 text-[11.5px] font-medium"
+            :title="resolvedTheme === 'dark' ? '切换为浅暖石白（浅色）' : '切换为深邃黑曜石（暗色）'"
+            :aria-label="resolvedTheme === 'dark' ? '切换浅色外观' : '切换暗色外观'"
+            @click="toggleTheme()"
+          >
+            <Sun v-if="resolvedTheme === 'dark'" class="h-3.5 w-3.5 text-[#E5B869]" />
+            <Moon v-else class="h-3.5 w-3.5 text-[#E5B869]" />
+            <span>{{ resolvedTheme === 'dark' ? '浅色' : '暗色' }}</span>
+          </button>
         </div>
       </div>
     </aside>
@@ -196,14 +213,27 @@ const navItems: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
           </span>
         </div>
 
-        <button
-          type="button"
-          class="flex items-center gap-1.5 rounded-[8px] border border-white/[0.08] bg-[#141821] px-2.5 py-1 text-xs text-[#D6DAE4]"
-          @click="showLineModal = true"
-        >
-          <Radio class="h-3.5 w-3.5 text-[#E5B869]" />
-          <span class="max-w-[110px] truncate">{{ activeLine?.name || '切换线路' }}</span>
-        </button>
+        <div class="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            class="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/[0.08] bg-[#141821] text-[#D6DAE4] transition-colors"
+            :title="resolvedTheme === 'dark' ? '切换为浅暖石白（浅色）' : '切换为深邃黑曜石（暗色）'"
+            :aria-label="resolvedTheme === 'dark' ? '切换浅色外观' : '切换暗色外观'"
+            @click="toggleTheme()"
+          >
+            <Sun v-if="resolvedTheme === 'dark'" class="h-3.5 w-3.5 text-[#E5B869]" />
+            <Moon v-else class="h-3.5 w-3.5 text-[#E5B869]" />
+          </button>
+
+          <button
+            type="button"
+            class="flex h-8 items-center gap-1.5 rounded-[8px] border border-white/[0.08] bg-[#141821] px-2.5 text-xs text-[#D6DAE4]"
+            @click="showLineModal = true"
+          >
+            <Radio class="h-3.5 w-3.5 text-[#E5B869]" />
+            <span class="max-w-[100px] truncate">{{ activeLine?.name || '切换线路' }}</span>
+          </button>
+        </div>
       </header>
 
       <!-- Single Scroll Container -->
