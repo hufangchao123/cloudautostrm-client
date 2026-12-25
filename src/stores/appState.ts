@@ -427,7 +427,7 @@ function buildNativeMpvDirectUrl(ctx: EmbyAuthContext, playback: PlaybackResolut
   const devId = deviceIdentity.value?.deviceId || 'cas-win-mpv';
   const raw = playback.directUrl || '';
   if (raw && !/\.m3u8(\?|$)/i.test(raw) && !/\/hls/i.test(raw) && !/transcod/i.test(raw)) {
-    return remapStreamUrlToLine(raw, ctx.baseUrl, ctx.accessToken);
+    return remapStreamUrlToLine(raw, ctx.baseUrl, ctx.accessToken, ctx.userId, devId);
   }
   return buildStaticDirectUrl(ctx, playback.item.Id, playback.mediaSource, devId);
 }
@@ -897,8 +897,20 @@ export async function switchNativeMpvLine(
     return;
   }
 
-  const nextUrl = buildNativeMpvDirectUrl(ctx, session.playback);
-  const subtitles = collectExternalSubtitleUrls(ctx, session.playback);
+  // Re-negotiate PlaybackInfo on the newly selected Edge/Emby line so StrmEdge / Emby 4.10
+  // records playback identity hints cleanly before mpv opens the stream (prevents 403).
+  try {
+    const fresh = await resolvePlayback(ctx, session.playback.item, session.playback.mediaSource.Id);
+    if (activeMpvSession.value) {
+      activeMpvSession.value.playback = fresh;
+    }
+  } catch {
+    // Fallback to remapped URL with explicit UserId & DeviceId below
+  }
+
+  const activePb = activeMpvSession.value?.playback || session.playback;
+  const nextUrl = buildNativeMpvDirectUrl(ctx, activePb);
+  const subtitles = collectExternalSubtitleUrls(ctx, activePb);
   const res = await switchMpvUrl({
     url: nextUrl,
     startSeconds: exactSecond,
@@ -1043,7 +1055,8 @@ async function startNativeAndroidPlayback(resolved: PlaybackResolution): Promise
       };
     });
 
-  const streamUrl = remapStreamUrlToLine(resolved.directUrl, cleanBase, ctx.accessToken);
+  const devId = deviceIdentity.value?.deviceId || 'cas-mobile';
+  const streamUrl = remapStreamUrlToLine(resolved.directUrl, cleanBase, ctx.accessToken, ctx.userId, devId);
   void reportPlaybackEvent(ctx, 'start', {
     itemId: resolved.item.Id,
     mediaSourceId: sourceId,

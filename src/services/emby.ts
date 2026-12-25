@@ -344,6 +344,9 @@ export function buildStaticDirectUrl(
     DeviceId: deviceId,
     api_key: ctx.accessToken,
   });
+  if (ctx.userId) {
+    directParams.set('UserId', ctx.userId);
+  }
   return `${cleanBase}/Videos/${itemId}/stream?${directParams.toString()}`;
 }
 
@@ -370,7 +373,13 @@ function isTrueStaticDirectUrl(rawUrl: string): boolean {
   }
 }
 
-export function remapStreamUrlToLine(rawUrl: string, targetBaseUrl: string, accessToken: string): string {
+export function remapStreamUrlToLine(
+  rawUrl: string,
+  targetBaseUrl: string,
+  accessToken: string,
+  userId?: string,
+  deviceId?: string
+): string {
   const cleanTarget = normalizeBaseUrl(targetBaseUrl);
   if (!rawUrl || !cleanTarget) return rawUrl;
   try {
@@ -381,6 +390,12 @@ export function remapStreamUrlToLine(rawUrl: string, targetBaseUrl: string, acce
     parsed.port = targetOrigin.port;
     if (accessToken && !parsed.searchParams.get('api_key') && !parsed.searchParams.get('ApiKey')) {
       parsed.searchParams.set('api_key', accessToken);
+    }
+    if (userId && !parsed.searchParams.get('UserId') && !parsed.searchParams.get('userId')) {
+      parsed.searchParams.set('UserId', userId);
+    }
+    if (deviceId && !parsed.searchParams.get('DeviceId') && !parsed.searchParams.get('deviceId')) {
+      parsed.searchParams.set('DeviceId', deviceId);
     }
     return parsed.toString();
   } catch {
@@ -400,7 +415,13 @@ export function buildMediaUrlsForLine(
 
   let directUrl = '';
   if (mediaSource.DirectStreamUrl) {
-    const candidate = remapStreamUrlToLine(mediaSource.DirectStreamUrl, cleanBase, ctx.accessToken);
+    const candidate = remapStreamUrlToLine(
+      mediaSource.DirectStreamUrl,
+      cleanBase,
+      ctx.accessToken,
+      ctx.userId,
+      deviceId
+    );
     if (isTrueStaticDirectUrl(candidate)) {
       directUrl = candidate;
     }
@@ -411,7 +432,13 @@ export function buildMediaUrlsForLine(
 
   let hlsUrl = '';
   if (mediaSource.TranscodingUrl) {
-    hlsUrl = remapStreamUrlToLine(mediaSource.TranscodingUrl, cleanBase, ctx.accessToken);
+    hlsUrl = remapStreamUrlToLine(
+      mediaSource.TranscodingUrl,
+      cleanBase,
+      ctx.accessToken,
+      ctx.userId,
+      deviceId
+    );
   } else {
     const hlsParams = new URLSearchParams({
       MediaSourceId: sourceId,
@@ -422,6 +449,9 @@ export function buildMediaUrlsForLine(
       TranscodingMaxAudioChannels: '2',
       SegmentContainer: 'ts',
     });
+    if (ctx.userId) {
+      hlsParams.set('UserId', ctx.userId);
+    }
     if (audioStreamIndex !== undefined && audioStreamIndex >= 0) {
       hlsParams.set('AudioStreamIndex', String(audioStreamIndex));
     }

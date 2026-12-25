@@ -255,14 +255,14 @@ const currentDirectUrl = computed<string>(() => {
   const pb = activePlayback.value;
   const ctx = authContext.value;
   if (!pb || !ctx) return '';
-  return remapStreamUrlToLine(pb.directUrl, ctx.baseUrl, ctx.accessToken);
+  return remapStreamUrlToLine(pb.directUrl, ctx.baseUrl, ctx.accessToken, ctx.userId);
 });
 
 const currentHlsUrl = computed<string>(() => {
   const pb = activePlayback.value;
   const ctx = authContext.value;
   if (!pb || !ctx) return '';
-  return remapStreamUrlToLine(pb.hlsUrl, ctx.baseUrl, ctx.accessToken);
+  return remapStreamUrlToLine(pb.hlsUrl, ctx.baseUrl, ctx.accessToken, ctx.userId);
 });
 
 const mediaStreams = computed<EmbyMediaStream[]>(() => {

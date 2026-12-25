@@ -1,6 +1,6 @@
 {
   "name": "cloudautostrm-client",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "author": "CloudAutoStrm",
   "description": "CloudAutoStrm 跨端观影客户端（Windows 桌面端与 Android 端）",
