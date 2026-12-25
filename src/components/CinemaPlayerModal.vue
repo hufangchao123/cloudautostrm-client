@@ -2574,9 +2574,9 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <!-- 顶部渐隐控制栏（Windows 非全屏右侧严格预留 152px 避让窗口标题按钮） -->
+      <!-- 顶部渐隐控制栏（Windows 非全屏右侧严格预留 152px 避让窗口标题按钮；iPhone 刘海/灵动岛自动避让） -->
       <div
-        class="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-start justify-between gap-3 bg-gradient-to-b from-black/85 via-black/45 to-transparent pb-12 pl-4 pt-3.5 transition-opacity duration-300 sm:pl-6 sm:pt-4"
+        class="safe-pt-header safe-px pointer-events-none absolute inset-x-0 top-0 z-40 flex items-start justify-between gap-3 bg-gradient-to-b from-black/85 via-black/45 to-transparent pb-12 transition-opacity duration-300 sm:pl-6 sm:pt-4"
         :class="[
           controlsVisible || errorText ? 'opacity-100' : 'opacity-0',
           isDesktopWindow && !isFullscreen ? 'pr-[152px]' : 'pr-4 sm:pr-6',

@@ -186,7 +186,7 @@ async function handleLogin(): Promise<void> {
       class="login-vignette pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.035),transparent_70%)]"
     />
 
-    <div class="relative z-10 flex-1 overflow-y-auto px-4 py-8 sm:px-6 sm:py-10">
+    <div class="safe-pt-page safe-pb-page safe-px relative z-10 flex-1 overflow-y-auto sm:px-6 sm:py-10">
       <div class="mx-auto w-full max-w-[920px]">
         <!-- Quiet Brand Header -->
         <div class="mb-7 flex flex-wrap items-center justify-between gap-3.5">

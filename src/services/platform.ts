@@ -164,19 +164,39 @@ export async function getDeviceIdentity(): Promise<DeviceIdentity> {
   }
 
   const platform = getPlatformKind();
+  const defaultDeviceName =
+    platform === 'ios'
+      ? 'CloudAutoStrm-iOS'
+      : platform === 'android'
+        ? 'CloudAutoStrm-Android'
+        : 'CloudAutoStrm-Web';
+
+  const normalizeAsciiDeviceName = (raw?: string): string => {
+    const clean = (raw || '').replace(/[^\x20-\x7E]/g, '').replace(/["\\\r\n]/g, '').trim();
+    return clean || defaultDeviceName;
+  };
+
   try {
     const saved = localStorage.getItem(STORAGE_DEVICE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved) as Partial<DeviceIdentity>;
       if (parsed.deviceId && parsed.fingerprint) {
+        const cleanName = normalizeAsciiDeviceName(parsed.deviceName);
         cachedIdentity = {
           deviceId: parsed.deviceId,
-          deviceName: parsed.deviceName || (platform === 'android' ? 'Android 手机' : '浏览器设备'),
+          deviceName: cleanName,
           publicKey: parsed.publicKey || '',
           fingerprint: parsed.fingerprint,
           algorithm: parsed.algorithm || 'local-id',
           platform,
         };
+        if (cleanName !== parsed.deviceName) {
+          try {
+            localStorage.setItem(STORAGE_DEVICE_KEY, JSON.stringify(cachedIdentity));
+          } catch {
+            // Ignore quota error
+          }
+        }
         return cachedIdentity;
       }
     }
@@ -188,7 +208,7 @@ export async function getDeviceIdentity(): Promise<DeviceIdentity> {
   const keyInfo = await createWebCryptoFingerprint(deviceId);
   const identity: DeviceIdentity = {
     deviceId,
-    deviceName: platform === 'android' ? 'Android 客户端' : '桌面浏览器',
+    deviceName: defaultDeviceName,
     publicKey: keyInfo.publicKey,
     fingerprint: keyInfo.fingerprint,
     algorithm: keyInfo.algorithm,
@@ -216,13 +236,17 @@ export async function platformRequest<T = unknown>(
     return window.casDesktop.request<T>(opts);
   }
 
-  // 2. Capacitor Native HTTP on Android (zero CORS)
+  // 2. Capacitor Native HTTP on Android / iOS (zero CORS)
   if (Capacitor.isNativePlatform()) {
     try {
-      const headers: Record<string, string> = { ...(opts.headers || {}) };
+      const headers: Record<string, string> = {};
+      for (const [k, v] of Object.entries(opts.headers || {})) {
+        // Ensure strict ASCII header values for iOS URLSession / Emby HTTP.sys compatibility
+        headers[k] = String(v ?? '').replace(/[^\x20-\x7E]/g, '').trim();
+      }
       if (opts.body !== undefined && opts.body !== null && method !== 'GET' && method !== 'HEAD') {
         if (!Object.keys(headers).some((k) => k.toLowerCase() === 'content-type')) {
-          headers['Content-Type'] = 'application/json; charset=utf-8';
+          headers['Content-Type'] = 'application/json';
         }
       }
       const res = await CapacitorHttp.request({

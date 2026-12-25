@@ -2,7 +2,7 @@ import { getDeviceIdentity, platformRequest } from '@/services/platform';
 import type { EmbyItem, EmbyMediaSource, PlaybackResolution } from '@/types/media';
 
 const CLIENT_NAME = 'CloudAutoStrm';
-const CLIENT_VERSION = '0.1.0';
+const CLIENT_VERSION = '0.3.1';
 
 export function normalizeBaseUrl(raw: string): string {
   const trimmed = raw.trim().replace(/\/+$/, '');
@@ -11,25 +11,31 @@ export function normalizeBaseUrl(raw: string): string {
   return `http://${trimmed}`;
 }
 
-function sanitizeHeaderToken(value: string): string {
-  return value.replace(/["\r\n]/g, '').trim();
+function sanitizeHeaderToken(value: string, fallback = 'CloudAutoStrm'): string {
+  const ascii = value
+    .replace(/[^\x20-\x7E]/g, '')
+    .replace(/["\\\r\n;,=]/g, '')
+    .trim();
+  return ascii || fallback;
 }
 
 export async function buildEmbyHeaders(accessToken?: string): Promise<Record<string, string>> {
   const id = await getDeviceIdentity();
-  const safeDevice = sanitizeHeaderToken(id.deviceName || 'CloudAutoStrm');
-  const safeId = sanitizeHeaderToken(id.deviceId);
+  const safeDevice = sanitizeHeaderToken(id.deviceName || 'CloudAutoStrm', 'CloudAutoStrm');
+  const safeId = sanitizeHeaderToken(id.deviceId, 'cas-client');
+  const safeFp = sanitizeHeaderToken(id.fingerprint, '00000000');
+  const safePlatform = sanitizeHeaderToken(id.platform, 'app');
   let auth = `MediaBrowser Client="${CLIENT_NAME}", Device="${safeDevice}", DeviceId="${safeId}", Version="${CLIENT_VERSION}"`;
   if (accessToken) {
-    auth += `, Token="${sanitizeHeaderToken(accessToken)}"`;
+    auth += `, Token="${sanitizeHeaderToken(accessToken, '')}"`;
   }
   const headers: Record<string, string> = {
     'X-Emby-Authorization': auth,
-    'X-CAS-Client-Device': `${safeId};fp=${id.fingerprint};platform=${id.platform}`,
+    'X-CAS-Client-Device': `${safeId};fp=${safeFp};platform=${safePlatform}`,
     Accept: 'application/json',
   };
   if (accessToken) {
-    headers['X-Emby-Token'] = accessToken;
+    headers['X-Emby-Token'] = sanitizeHeaderToken(accessToken, accessToken);
   }
   return headers;
 }
@@ -92,7 +98,7 @@ export async function authenticateByName(
     method: 'POST',
     headers: {
       ...headers,
-      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Type': 'application/json',
     },
     body: {
       Username: username.trim(),

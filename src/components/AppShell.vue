@@ -198,9 +198,9 @@ const navItems: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
         </button>
       </div>
 
-      <!-- Mobile Compact Top Bar (hidden on Desktop) -->
+      <!-- Mobile Compact Top Bar (hidden on Desktop, adapts to iPhone Dynamic Island / Notch) -->
       <header
-        class="flex items-center justify-between gap-2 border-b border-white/[0.06] bg-[#0D0F14]/95 px-4 py-3 backdrop-blur-lg md:hidden"
+        class="safe-pt-header safe-px flex items-center justify-between gap-2 border-b border-white/[0.06] bg-[#0D0F14]/95 pb-3 backdrop-blur-lg md:hidden"
       >
         <div class="flex min-w-0 items-center gap-2">
           <div
@@ -237,7 +237,7 @@ const navItems: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
       </header>
 
       <!-- Single Scroll Container -->
-      <main class="relative flex-1 overflow-y-auto overflow-x-hidden pb-24 md:pb-10">
+      <main class="safe-pb-main relative flex-1 overflow-y-auto overflow-x-hidden md:pb-10">
         <slot />
       </main>
 
