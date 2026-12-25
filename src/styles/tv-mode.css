@@ -1,0 +1,188 @@
+/*
+ * CloudAutoStrm Android TV / 10-foot Living-Room Stylesheet
+ * Activated automatically when <html class="tv-mode"> is present.
+ * Pure CSS (no @layer wrappers) so it loads cleanly alongside Tailwind.
+ */
+
+@keyframes cas-tv-focus-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 6px rgba(229, 184, 105, 0.22),
+      0 12px 28px rgba(0, 0, 0, 0.55);
+  }
+  50% {
+    box-shadow:
+      0 0 0 8px rgba(229, 184, 105, 0.34),
+      0 16px 34px rgba(0, 0, 0, 0.65);
+  }
+}
+
+/* 10-foot readable typography scaling for ~3m living-room viewing distance */
+html.tv-mode {
+  font-size: clamp(16.5px, 1.15vw, 19px);
+  scroll-behavior: smooth;
+  overscroll-behavior: none;
+}
+
+html.tv-mode body {
+  background-color: #090a0d;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Hide touch-only mobile header & bottom tab bar; keep sleek left TV navigation rail visible */
+html.tv-mode #app > div > div > header,
+html.tv-mode #app nav.fixed.bottom-0,
+html.tv-mode [data-tv-mobile-only] {
+  display: none !important;
+}
+
+html.tv-mode #app aside,
+html.tv-mode [data-tv-sidebar] {
+  display: flex !important;
+  width: 248px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+  padding-left: 16px;
+  background-color: #0b0d12;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* 10-foot TV overscan safe zone margins (24px–36px outer safe padding) */
+html.tv-mode #app main,
+html.tv-mode [data-tv-main] {
+  padding-top: 24px;
+  padding-right: 36px;
+  padding-bottom: 44px;
+  padding-left: 28px;
+  scroll-padding-top: 48px;
+  scroll-padding-bottom: 56px;
+}
+
+/* Overscan safe padding for standalone views without sidebar (e.g., LoginView) */
+html.tv-mode #app > div:only-child {
+  box-sizing: border-box;
+}
+
+/* Overscan safe padding for fullscreen modals & overlays */
+html.tv-mode body > div.fixed.inset-0 {
+  padding: 24px 32px;
+}
+
+/* Keep CinemaPlayerModal video full-bleed edge-to-edge while preserving safe bar spacing */
+html.tv-mode body > div.fixed.inset-0:has(video) {
+  padding: 0;
+}
+
+html.tv-mode body > div.fixed.inset-0:has(video) > header {
+  padding: 18px 32px;
+}
+
+/* Generous focus breathing room inside horizontal poster carousels so focused cards never clip */
+html.tv-mode .overflow-x-auto,
+html.tv-mode [data-tv-row] {
+  padding-top: 14px;
+  padding-bottom: 18px;
+  padding-left: 12px;
+  padding-right: 24px;
+  margin-left: -12px;
+  scroll-padding-inline: 56px;
+}
+
+/* Smooth focus transitions on interactive targets */
+html.tv-mode button,
+html.tv-mode a[href],
+html.tv-mode input,
+html.tv-mode select,
+html.tv-mode textarea,
+html.tv-mode [data-tv-focusable],
+html.tv-mode .cursor-pointer {
+  scroll-margin: 44px 56px;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    outline-color 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+/* Signature Champagne-Gold (#E5B869) 10-foot Focus Ring */
+html.tv-mode :focus-visible,
+html.tv-mode .tv-focused,
+html.tv-mode [data-tv-focusable]:focus {
+  outline: 3px solid #e5b869 !important;
+  outline-offset: 3px;
+  box-shadow:
+    0 0 0 6px rgba(229, 184, 105, 0.22),
+    0 12px 28px rgba(0, 0, 0, 0.55) !important;
+  transform: scale(1.045);
+  z-index: 20;
+  animation: cas-tv-focus-pulse 2.4s ease-in-out infinite;
+}
+
+/* Only elevate stacking context via position:relative on non-fixed/non-absolute elements */
+html.tv-mode :focus-visible:not(.fixed):not(.absolute),
+html.tv-mode .tv-focused:not(.fixed):not(.absolute),
+html.tv-mode [data-tv-focusable]:focus:not(.fixed):not(.absolute) {
+  position: relative;
+}
+
+/* Subtle scale for sidebar buttons so they fit cleanly inside the left TV rail */
+html.tv-mode aside button:focus-visible,
+html.tv-mode aside button.tv-focused,
+html.tv-mode [data-tv-sidebar] .tv-focused {
+  transform: scale(1.03);
+  background-color: rgba(229, 184, 105, 0.14);
+  color: #f6dc9e;
+}
+
+/* Keep form text fields razor-sharp without excessive scaling */
+html.tv-mode input:focus-visible,
+html.tv-mode input.tv-focused,
+html.tv-mode textarea:focus-visible,
+html.tv-mode textarea.tv-focused,
+html.tv-mode select:focus-visible,
+html.tv-mode select.tv-focused {
+  transform: scale(1.015);
+  border-color: #e5b869 !important;
+  background-color: #121620;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Never distort or crop fullscreen <video> when focused during TV playback */
+html.tv-mode video:focus,
+html.tv-mode video:focus-visible,
+html.tv-mode video.tv-focused {
+  transform: none !important;
+  outline: none !important;
+  box-shadow: inset 0 0 0 3px rgba(229, 184, 105, 0.45) !important;
+  animation: none !important;
+}
+
+/* Warm champagne-gold title accent on focused poster/episode cards */
+html.tv-mode .tv-focused > div > p:first-child,
+html.tv-mode [data-tv-focusable]:focus > div > p:first-child {
+  color: #f3d396;
+}
+
+/* Slightly roomier hit targets for remote focus clarity on TV */
+html.tv-mode aside nav button {
+  min-height: 44px;
+  font-size: 0.92rem;
+}
+
+/* Respect reduced-motion preference on TVs */
+@media (prefers-reduced-motion: reduce) {
+  html.tv-mode {
+    scroll-behavior: auto;
+  }
+
+  html.tv-mode :focus-visible,
+  html.tv-mode .tv-focused,
+  html.tv-mode [data-tv-focusable]:focus {
+    animation: none !important;
+    transition: none !important;
+  }
+}

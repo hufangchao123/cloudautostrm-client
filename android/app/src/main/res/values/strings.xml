@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CloudAutoStrm</string>
+    <string name="title_activity_main">CloudAutoStrm</string>
+    <string name="package_name">com.cloudautostrm.client</string>
+    <string name="custom_url_scheme">com.cloudautostrm.client</string>
+</resources>

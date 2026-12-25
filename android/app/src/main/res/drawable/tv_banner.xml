@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Deep Obsidian Cinema Background (#090A0D) -->
+    <path
+        android:fillColor="#090A0D"
+        android:pathData="M0,0 H320 V180 H0 Z" />
+
+    <!-- Subtle Diagonal Matte Sheen Panel -->
+    <path
+        android:fillAlpha="0.52"
+        android:fillColor="#12151E"
+        android:pathData="M184,0 L320,0 L320,180 L138,180 Z" />
+
+    <!-- Ambient Warm Champagne-Gold Halo Behind Emblem -->
+    <path
+        android:fillAlpha="0.05"
+        android:fillColor="#E5B869"
+        android:pathData="M74,10 C118.2,10 154,45.8 154,90 C154,134.2 118.2,170 74,170 C29.8,170 -6,134.2 -6,90 C-6,45.8 29.8,10 74,10 Z" />
+    <path
+        android:fillAlpha="0.08"
+        android:fillColor="#E5B869"
+        android:pathData="M74,38 C102.7,38 126,61.3 126,90 C126,118.7 102.7,142 74,142 C45.3,142 22,118.7 22,90 C22,61.3 45.3,38 74,38 Z" />
+
+    <!-- Refined Champagne-Gold Inner Frame -->
+    <path
+        android:pathData="M24,10 H296 C303.7,10 310,16.3 310,24 V156 C310,163.7 303.7,170 296,170 H24 C16.3,170 10,163.7 10,156 V24 C10,16.3 16.3,10 24,10 Z"
+        android:strokeAlpha="0.24"
+        android:strokeColor="#E5B869"
+        android:strokeWidth="1.2" />
+
+    <!-- Left Cinema Play Emblem Badge (80x80 centered at 74,90) -->
+    <path
+        android:fillColor="#141822"
+        android:pathData="M52,50 H96 C106,50 114,58 114,68 V112 C114,122 106,130 96,130 H52 C42,130 34,122 34,112 V68 C34,58 42,50 52,50 Z"
+        android:strokeAlpha="0.48"
+        android:strokeColor="#E5B869"
+        android:strokeWidth="1.8" />
+
+    <!-- Emblem Outer Cinema Ring -->
+    <path
+        android:pathData="M74,65 C87.8,65 99,76.2 99,90 C99,103.8 87.8,115 74,115 C60.2,115 49,103.8 49,90 C49,76.2 60.2,65 74,65 Z"
+        android:strokeAlpha="0.32"
+        android:strokeColor="#E5B869"
+        android:strokeWidth="3.2" />
+
+    <!-- Emblem Champagne-Gold Play Triangle -->
+    <path
+        android:fillColor="#E5B869"
+        android:pathData="M66,76 L90,90 L66,104 Z"
+        android:strokeColor="#F6DC9E"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.4" />
+
+    <!-- Row 1 Wordmark: CLOUDAUTO (#EEF0F5) -->
+    <path
+        android:pathData="M145,65 C143,62.5 139.5,62 137,63.5 C134.5,65 134,68 134,71 C134,74 134.5,77 137,78.5 C139.5,80 143,79.5 145,77 M150,62 V80 H159 M170,62 C173.8,62 176,65.5 176,71 C176,76.5 173.8,80 170,80 C166.2,80 164,76.5 164,71 C164,65.5 166.2,62 170,62 Z M181,62 V74 C181,78 183.5,80 186.5,80 C189.5,80 192,78 192,74 V62 M197,62 V80 H202.5 C206.8,80 209,76.5 209,71 C209,65.5 206.8,62 202.5,62 Z M214,80 L220,62 L226,80 M216.2,74 H223.8 M231,62 V74 C231,78 233.5,80 236.5,80 C239.5,80 242,78 242,74 V62 M247,62 H259 M253,62 V80 M270,62 C273.8,62 276,65.5 276,71 C276,76.5 273.8,80 270,80 C266.2,80 264,76.5 264,71 C264,65.5 266.2,62 270,62 Z"
+        android:strokeColor="#EEF0F5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.5" />
+
+    <!-- Row 2 Wordmark: STRM (#E5B869 Champagne Gold) -->
+    <path
+        android:pathData="M146.5,97.8 C145.5,95.6 143,95 140.2,95 C136.8,95 134.5,96.8 134.5,99.5 C134.5,102.5 137,103.8 140.5,104.8 C144.2,105.8 147,107.2 147,110.2 C147,113.2 144.2,115 140.3,115 C137,115 134.8,113.8 133.8,111.8 M153,95 H167 M160,95 V115 M173,115 V95 H180.5 C184,95 186,97.2 186,100.5 C186,103.8 184,105.8 180.5,105.8 H173 M180,105.8 L186.5,115 M193,115 V95 L202,108 L211,95 V115"
+        android:strokeColor="#E5B869"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.1" />
+
+    <!-- Champagne-Gold TV Pill Badge -->
+    <path
+        android:fillColor="#E5B869"
+        android:pathData="M231,93 H267 C270.9,93 274,96.1 274,100 V110 C274,113.9 270.9,117 267,117 H231 C227.1,117 224,113.9 224,110 V100 C224,96.1 227.1,93 231,93 Z" />
+
+    <!-- Obsidian TV Letters Inside Gold Pill -->
+    <path
+        android:pathData="M234,99 H245 M239.5,99 V111 M250.5,99 L256.5,111 L262.5,99"
+        android:strokeColor="#090A0D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.6" />
+
+    <!-- Bottom Cinema Accent Rule -->
+    <path
+        android:pathData="M134,128 H194"
+        android:strokeAlpha="0.7"
+        android:strokeColor="#E5B869"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+    <path
+        android:pathData="M202,128 H276"
+        android:strokeAlpha="0.18"
+        android:strokeColor="#EEF0F5"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+</vector>

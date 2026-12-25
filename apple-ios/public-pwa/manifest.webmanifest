@@ -1,0 +1,29 @@
+{
+  "id": "com.cloudautostrm.client.pwa",
+  "name": "CloudAutoStrm 私享影院",
+  "short_name": "CloudAutoStrm",
+  "description": "支持多条观影线路秒切换、继续观看与私享影库播放的跨端影院应用",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "fullscreen"
+  ],
+  "orientation": "any",
+  "background_color": "#090A0D",
+  "theme_color": "#090A0D",
+  "lang": "zh-CN",
+  "categories": [
+    "entertainment",
+    "video"
+  ],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

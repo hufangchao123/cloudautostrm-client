@@ -1,0 +1,136 @@
+{
+  "appId": "com.cloudautostrm.client",
+  "productName": "CloudAutoStrm",
+  "directories": {
+    "output": "release",
+    "buildResources": "build"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "apple-ios/mac-external-players.cjs",
+    "build/icon.png",
+    "package.json"
+  ],
+  "asar": true,
+  "mac": {
+    "category": "public.app-category.entertainment",
+    "icon": "build/icon.png",
+    "darkModeSupport": true,
+    "identity": null,
+    "hardenedRuntime": false,
+    "gatekeeperAssess": false,
+    "target": [
+      {
+        "target": "dmg",
+        "arch": [
+          "arm64",
+          "x64"
+        ]
+      }
+    ],
+    "artifactName": "CloudAutoStrm-${version}-mac-${arch}.dmg",
+    "extendInfo": {
+      "NSAppTransportSecurity": {
+        "NSAllowsArbitraryLoads": true,
+        "NSAllowsLocalNetworking": true
+      },
+      "NSLocalNetworkUsageDescription": "用于连接局域网内的私人影库与多线路观影服务",
+      "LSApplicationQueriesSchemes": [
+        "iina",
+        "infuse",
+        "vlc"
+      ]
+    }
+  },
+  "dmg": {
+    "title": "CloudAutoStrm 私享影院",
+    "artifactName": "CloudAutoStrm-${version}-mac-${arch}.dmg",
+    "window": {
+      "width": 540,
+      "height": 380
+    },
+    "contents": [
+      {
+        "x": 140,
+        "y": 190
+      },
+      {
+        "x": 400,
+        "y": 190,
+        "type": "link",
+        "path": "/Applications"
+      }
+    ]
+  },
+  "extraMetadata": {
+    "casMacDesktop": {
+      "titleBarStyle": "hiddenInset",
+      "trafficLightPosition": {
+        "x": 16,
+        "y": 14
+      },
+      "universalTargetNote": "可将 mac.target[0].arch 改为 [\"universal\"] 生成单包通用镜像，默认分别构建 arm64 与 x64 以减小下载体积",
+      "externalPlayers": [
+        {
+          "id": "iina",
+          "name": "IINA",
+          "appBundles": [
+            "/Applications/IINA.app",
+            "~/Applications/IINA.app"
+          ],
+          "cliBinaries": [
+            "/Applications/IINA.app/Contents/MacOS/iina-cli",
+            "/opt/homebrew/bin/iina",
+            "/usr/local/bin/iina"
+          ],
+          "urlScheme": "iina://weblink?url=${encodedUrl}",
+          "description": "专为 macOS 设计的现代原生影院播放器"
+        },
+        {
+          "id": "infuse",
+          "name": "Infuse",
+          "appBundles": [
+            "/Applications/Infuse.app",
+            "~/Applications/Infuse.app"
+          ],
+          "urlScheme": "infuse://x-callback-url/play?url=${encodedUrl}",
+          "description": "苹果生态全能影音播放器，画质与杜比音效出色"
+        },
+        {
+          "id": "mpv",
+          "name": "mpv 播放器",
+          "appBundles": [
+            "/Applications/mpv.app",
+            "~/Applications/mpv.app"
+          ],
+          "cliBinaries": [
+            "/opt/homebrew/bin/mpv",
+            "/usr/local/bin/mpv"
+          ],
+          "args": [
+            "--force-media-title=${title}",
+            "${url}"
+          ],
+          "description": "轻量极速播放器，高码率与特效字幕表现稳定"
+        },
+        {
+          "id": "vlc",
+          "name": "VLC 播放器",
+          "appBundles": [
+            "/Applications/VLC.app",
+            "~/Applications/VLC.app"
+          ],
+          "cliBinaries": [
+            "/Applications/VLC.app/Contents/MacOS/VLC"
+          ],
+          "args": [
+            "--meta-title=${title}",
+            "${url}"
+          ],
+          "description": "经典跨平台播放器，兼容各类封装与音轨"
+        }
+      ]
+    }
+  }
+}

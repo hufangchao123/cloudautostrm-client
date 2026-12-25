@@ -1,0 +1,85 @@
+{
+  "name": "cloudautostrm-client",
+  "version": "0.1.0",
+  "private": true,
+  "author": "CloudAutoStrm",
+  "description": "CloudAutoStrm 跨端观影客户端（Windows 桌面端与 Android 端）",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "electron:dev": "vite build && electron .",
+    "electron:pack:dir": "npm run build && electron-builder --win dir",
+    "electron:build:win": "npm run build && electron-builder --win portable",
+    "electron:build:mac": "npm run build && electron-builder --mac --arm64 --x64 --config apple-ios/mac-electron-builder.json",
+    "android:sync": "npm run build && cap sync android",
+    "ios:sync": "npm run build && cap sync ios && bash apple-ios/apply-ios-overlay.sh"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "hls.js": "^1.5.18",
+    "lucide-vue-next": "^0.469.0",
+    "qrcode": "^1.5.4",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0",
+    "@types/node": "^22.10.2",
+    "@types/qrcode": "^1.5.5",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "autoprefixer": "^10.4.20",
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7",
+    "vue-tsc": "^2.2.0"
+  },
+  "build": {
+    "appId": "com.cloudautostrm.client",
+    "productName": "CloudAutoStrm",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "build/icon.png",
+      "build/icon.ico",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/mpv/mpv.exe",
+        "to": "mpv/mpv.exe"
+      },
+      {
+        "from": "vendor/mpv/d3dcompiler_43.dll",
+        "to": "mpv/d3dcompiler_43.dll"
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "artifactName": "CloudAutoStrm-${version}-win-x64-portable.exe"
+    },
+    "portable": {
+      "artifactName": "CloudAutoStrm-${version}-win-x64-portable.exe",
+      "requestExecutionLevel": "user"
+    }
+  }
+}

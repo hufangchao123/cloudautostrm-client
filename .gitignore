@@ -1,0 +1,16 @@
+node_modules/
+dist/
+release/
+/vendor/
+/ios/
+/apple-tv/Pods/
+/apple-tv/*.xcodeproj/
+/apple-tv/*.xcworkspace/
+_tmp_*
+*.local
+.DS_Store
+Thumbs.db
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
