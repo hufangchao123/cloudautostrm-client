@@ -796,40 +796,52 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="detailRootRef" class="relative min-h-full pb-12">
-    <!-- Backdrop Header -->
-    <div class="relative overflow-hidden">
-      <div v-if="backdropUrl" class="absolute inset-0">
-        <img :src="backdropUrl" :alt="item?.Name" class="detail-backdrop-img h-full w-full object-cover opacity-35" />
-        <div class="detail-backdrop-scrim absolute inset-0 bg-gradient-to-b from-[#0A0C10]/55 via-[#0A0C10]/85 to-[#0A0C10]" />
+  <div ref="detailRootRef" class="safe-pb-page relative min-h-full pb-16">
+    <!-- Lush Ambient Backdrop Hero Header -->
+    <div class="relative overflow-hidden pb-4">
+      <div v-if="backdropUrl" class="pointer-events-none absolute inset-0">
+        <img
+          :src="backdropUrl"
+          :alt="item?.Name"
+          class="detail-hero-img h-full w-full scale-[1.03] object-cover object-center"
+        />
+        <div class="detail-hero-scrim absolute inset-0" />
       </div>
+      <div v-else class="detail-ambient-fallback pointer-events-none absolute inset-0" />
 
-      <div class="relative z-10 mx-auto max-w-[1360px] px-5 pt-2 sm:px-7">
+      <div class="relative z-10 mx-auto max-w-[1360px] px-4 pt-3 sm:px-7 sm:pt-4">
+        <!-- Floating Glass Back Button -->
         <button
           type="button"
-          class="ghost-btn inline-flex items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-xs font-medium"
+          class="detail-back-pill inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-medium"
           @click="closeItemDetail"
         >
           <ArrowLeft class="h-3.5 w-3.5" />
           <span>返回</span>
         </button>
 
-        <div v-if="loading" class="mt-6 flex flex-col gap-6 sm:flex-row">
-          <div class="skeleton-block h-72 w-48 shrink-0 rounded-[12px] bg-[#12151C]" />
-          <div class="flex-1 space-y-4">
-            <div class="skeleton-block h-9 w-2/3 rounded-[10px] bg-[#12151C]" />
-            <div class="skeleton-block h-24 w-full rounded-[10px] bg-[#12151C]" />
+        <!-- Loading Skeleton -->
+        <div v-if="loading" class="mt-6 flex flex-col gap-6 md:flex-row">
+          <div
+            class="skeleton-block mx-auto h-72 w-48 shrink-0 rounded-[20px] border border-white/[0.08] bg-white/[0.06] md:mx-0"
+          />
+          <div class="detail-glass-deck flex-1 space-y-4 rounded-[26px] p-6">
+            <div class="skeleton-block h-9 w-2/3 rounded-[12px] bg-white/[0.08]" />
+            <div class="skeleton-block h-5 w-1/2 rounded-full bg-white/[0.06]" />
+            <div class="skeleton-block h-24 w-full rounded-[14px] bg-white/[0.06]" />
           </div>
         </div>
 
-        <div v-else-if="errorText" class="cinema-surface mt-6 rounded-[14px] p-8 text-center">
+        <!-- Error State -->
+        <div v-else-if="errorText" class="glass-panel mt-6 rounded-[24px] p-8 text-center">
           <p class="text-sm text-[#FAD4D6]">{{ errorText }}</p>
         </div>
 
-        <div v-else-if="item" class="mt-6 flex flex-col gap-7 md:flex-row">
+        <!-- Hero Poster + Translucent Frosted Glass Metadata & Action Deck -->
+        <div v-else-if="item" class="mt-6 flex flex-col items-stretch gap-6 md:flex-row md:items-end lg:gap-8">
           <!-- Poster -->
           <div
-            class="mx-auto w-44 shrink-0 overflow-hidden rounded-[12px] border border-white/[0.08] bg-[#12151C] shadow-cinema sm:w-52 md:mx-0"
+            class="detail-poster-frame mx-auto w-44 shrink-0 overflow-hidden rounded-[20px] shadow-cinema sm:w-52 md:mx-0 lg:w-56"
           >
             <img
               v-if="posterUrl"
@@ -838,35 +850,44 @@ onBeforeUnmount(() => {
               class="aspect-[2/3] w-full object-cover"
             />
             <div v-else class="flex aspect-[2/3] items-center justify-center text-[#6F7687]">
-              <Film class="h-9 w-9 text-[#E5B869]/40" :stroke-width="1.5" />
+              <Film class="h-9 w-9 text-[#E5B869]/45" :stroke-width="1.5" />
             </div>
           </div>
 
-          <!-- Metadata & Actions -->
-          <div class="min-w-0 flex-1 space-y-4">
+          <!-- Frosted Glass Metadata & Action Deck -->
+          <div
+            class="detail-glass-deck min-w-0 flex-1 space-y-4 rounded-[24px] p-5 sm:rounded-[28px] sm:p-7"
+          >
             <div>
               <h1 class="text-2xl font-bold tracking-tight text-[#EEF0F5] sm:text-4xl">
                 {{ item.Name }}
               </h1>
-              <p v-if="item.OriginalTitle && item.OriginalTitle !== item.Name" class="mt-1 text-sm text-[#8C93A4]">
+              <p
+                v-if="item.OriginalTitle && item.OriginalTitle !== item.Name"
+                class="mt-1.5 text-sm text-[#8C93A4]"
+              >
                 {{ item.OriginalTitle }}
               </p>
             </div>
 
+            <!-- Metadata Glass Pills -->
             <div class="flex flex-wrap items-center gap-2 text-xs text-[#C8CDD8]">
               <span
                 v-if="item.CommunityRating"
-                class="inline-flex items-center gap-1 rounded-[6px] bg-[#E5B869]/15 px-2.5 py-1 font-medium text-[#E5B869] tabular-nums"
+                class="inline-flex items-center gap-1 rounded-full border border-[#E5B869]/35 bg-[#E5B869]/15 px-3 py-1 font-semibold text-[#E5B869] tabular-nums"
               >
                 <Star class="h-3.5 w-3.5 fill-[#E5B869] text-[#E5B869]" />
                 {{ item.CommunityRating.toFixed(1) }}
               </span>
-              <span v-if="item.ProductionYear" class="rounded-[6px] bg-white/[0.06] px-2.5 py-1 tabular-nums">
+              <span
+                v-if="item.ProductionYear"
+                class="glass-meta-chip rounded-full px-3 py-1 font-medium tabular-nums"
+              >
                 {{ item.ProductionYear }}
               </span>
               <span
                 v-if="item.RunTimeTicks"
-                class="inline-flex items-center gap-1 rounded-[6px] bg-white/[0.06] px-2.5 py-1 tabular-nums"
+                class="glass-meta-chip inline-flex items-center gap-1 rounded-full px-3 py-1 tabular-nums"
               >
                 <Clock class="h-3 w-3 text-[#8C93A4]" />
                 {{ formatRuntimeTicks(item.RunTimeTicks) }}
@@ -874,7 +895,7 @@ onBeforeUnmount(() => {
               <span
                 v-for="genre in (item.Genres || []).slice(0, 5)"
                 :key="genre"
-                class="rounded-[6px] border border-white/[0.07] px-2.5 py-1 text-[#A0A7B7]"
+                class="glass-meta-chip rounded-full px-3 py-1 text-[#A0A7B7]"
               >
                 {{ genre }}
               </span>
@@ -884,11 +905,11 @@ onBeforeUnmount(() => {
               {{ item.Overview }}
             </p>
 
-            <!-- Primary & Quick Action Buttons -->
-            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <!-- Primary Solid Play CTA + Compact Frosted Glass Action Pills -->
+            <div class="flex flex-wrap items-center gap-2.5 pt-1.5">
               <button
                 type="button"
-                class="gold-btn flex h-10 items-center gap-2 rounded-[10px] px-5 text-sm"
+                class="gold-btn flex h-11 items-center gap-2 rounded-full px-6 text-sm font-semibold"
                 :disabled="item.Type === 'Series' && !nextEpisodeToPlay"
                 @click="handlePrimaryPlay"
               >
@@ -909,65 +930,45 @@ onBeforeUnmount(() => {
                 </span>
               </button>
 
-              <button
-                type="button"
-                class="ghost-btn flex h-10 items-center gap-2 rounded-[10px] px-4 text-sm font-medium"
-                :disabled="item.Type === 'Series' && !nextEpisodeToPlay"
-                @click="handlePrimaryExternalPlay"
-              >
-                <ExternalLink class="h-4 w-4 text-[#E5B869]" />
-                <span>本机播放器打开</span>
-              </button>
-
-              <button
-                type="button"
-                class="ghost-btn flex h-10 items-center gap-2 rounded-[10px] px-3.5 text-sm"
-                :disabled="item.Type === 'Series' && !nextEpisodeToPlay"
-                @click="handleCopyLink"
-              >
-                <Copy class="h-4 w-4" />
-                <span>复制直链</span>
-              </button>
-
               <!-- Favorite Toggle -->
               <button
                 type="button"
-                class="flex h-10 items-center gap-1.5 rounded-[10px] px-3.5 text-sm font-medium transition-colors"
+                class="flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-medium transition-all duration-150 sm:text-[13px]"
                 :class="
                   isFavorite
-                    ? 'border border-[#E5484D]/45 bg-[#E5484D]/12 text-[#F28488]'
-                    : 'ghost-btn'
+                    ? 'glass-pill-rose'
+                    : 'glass-pill'
                 "
                 :disabled="favoriteBusy"
                 :title="isFavorite ? '点击取消收藏' : '加入我的收藏'"
                 @click="handleToggleFavorite"
               >
-                <Heart class="h-4 w-4" :class="{ 'fill-current': isFavorite }" />
+                <Heart class="h-3.5 w-3.5" :class="{ 'fill-current': isFavorite }" />
                 <span>{{ isFavorite ? '已收藏' : '收藏' }}</span>
               </button>
 
               <!-- Mark Played Toggle -->
               <button
                 type="button"
-                class="flex h-10 items-center gap-1.5 rounded-[10px] px-3.5 text-sm font-medium transition-colors"
+                class="flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-medium transition-all duration-150 sm:text-[13px]"
                 :class="
                   isPlayed
-                    ? 'border border-[#4CC38A]/45 bg-[#4CC38A]/12 text-[#4CC38A]'
-                    : 'ghost-btn'
+                    ? 'glass-pill-emerald'
+                    : 'glass-pill'
                 "
                 :disabled="playedBusy"
                 :title="isPlayed ? '点击取消已看状态' : '标记为已看完'"
                 @click="handleTogglePlayed"
               >
-                <CheckCircle2 v-if="isPlayed" class="h-4 w-4" />
-                <Check v-else class="h-4 w-4" />
+                <CheckCircle2 v-if="isPlayed" class="h-3.5 w-3.5" />
+                <Check v-else class="h-3.5 w-3.5" />
                 <span>{{ isPlayed ? '已看完' : '标为已看' }}</span>
               </button>
 
               <!-- Online Subtitle Search -->
               <button
                 type="button"
-                class="ghost-btn flex h-10 items-center gap-1.5 rounded-[10px] px-3.5 text-sm"
+                class="glass-pill flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-medium sm:text-[13px]"
                 :disabled="item.Type === 'Series' && !activeSubtitleEpisode"
                 :title="
                   item.Type === 'Series' && activeSubtitleEpisode
@@ -976,8 +977,30 @@ onBeforeUnmount(() => {
                 "
                 @click="handleOpenOnlineSubtitle()"
               >
-                <Subtitles class="h-4 w-4 text-[#E5B869]" />
+                <Subtitles class="h-3.5 w-3.5 text-[#E5B869]" />
                 <span>在线搜字幕</span>
+              </button>
+
+              <!-- External Player -->
+              <button
+                type="button"
+                class="glass-pill flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-medium sm:text-[13px]"
+                :disabled="item.Type === 'Series' && !nextEpisodeToPlay"
+                @click="handlePrimaryExternalPlay"
+              >
+                <ExternalLink class="h-3.5 w-3.5 text-[#E5B869]" />
+                <span>本机播放器</span>
+              </button>
+
+              <!-- Copy Direct Link -->
+              <button
+                type="button"
+                class="glass-pill flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-medium sm:text-[13px]"
+                :disabled="item.Type === 'Series' && !nextEpisodeToPlay"
+                @click="handleCopyLink"
+              >
+                <Copy class="h-3.5 w-3.5" />
+                <span>复制直链</span>
               </button>
             </div>
           </div>
@@ -985,12 +1008,12 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Media Versions & Tracks Card -->
-    <div v-if="item && mediaSources.length > 0" class="mx-auto mt-8 max-w-[1360px] px-5 sm:px-7">
-      <div class="cinema-surface space-y-4 rounded-[14px] p-5">
+    <!-- Media Versions & Tracks Frosted Glass Card -->
+    <div v-if="item && mediaSources.length > 0" class="mx-auto mt-6 max-w-[1360px] px-4 sm:mt-8 sm:px-7">
+      <div class="glass-panel space-y-4 rounded-[22px] p-5 sm:rounded-[26px] sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <h2 class="flex items-center gap-2 text-sm font-semibold text-[#EEF0F5]">
-            <Layers class="h-4 w-4 text-[#8C93A4]" />
+            <Layers class="h-4 w-4 text-[#E5B869]" />
             <span>片源版本与音轨字幕</span>
           </h2>
 
@@ -998,7 +1021,7 @@ onBeforeUnmount(() => {
             <span
               v-for="badge in activeSourceBadges"
               :key="badge.label"
-              class="rounded-[6px] px-2 py-0.5 text-[11px] tabular-nums"
+              class="rounded-full px-2.5 py-0.5 text-[11px] tabular-nums"
               :class="getSpecBadgeClass(badge.tone)"
             >
               {{ badge.label }}
@@ -1011,11 +1034,11 @@ onBeforeUnmount(() => {
             v-for="(src, idx) in mediaSources"
             :key="src.Id"
             type="button"
-            class="min-w-[min(14rem,100%)] rounded-[12px] border px-3.5 py-2.5 text-left text-xs transition-colors"
+            class="min-w-[min(14rem,100%)] rounded-[16px] px-4 py-3 text-left text-xs transition-all duration-150"
             :class="
               activeSource?.Id === src.Id
-                ? 'border-[#E5B869]/45 bg-[#181C26] text-[#F3D396]'
-                : 'border-white/[0.06] bg-[#0F1218] text-[#A0A7B7] hover:border-white/[0.14]'
+                ? 'glass-card-active text-[#F3D396]'
+                : 'glass-well glass-well-interactive text-[#A0A7B7]'
             "
             @click="selectedSourceId = src.Id"
           >
@@ -1024,7 +1047,7 @@ onBeforeUnmount(() => {
               <span
                 v-for="badge in extractSourceSpecBadges(src)"
                 :key="badge.label"
-                class="rounded-[5px] px-1.5 py-0.5 text-[10.5px] leading-tight tabular-nums"
+                class="rounded-full px-2 py-0.5 text-[10.5px] leading-tight tabular-nums"
                 :class="getSpecBadgeClass(badge.tone)"
               >
                 {{ badge.label }}
@@ -1039,8 +1062,8 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div class="rounded-[10px] border border-white/[0.05] bg-[#0F1218] p-3.5">
+        <div class="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+          <div class="glass-well rounded-[18px] p-4">
             <p class="flex items-center gap-1.5 text-xs text-[#7E8597]">
               <Film class="h-3.5 w-3.5" /> 画面规格
             </p>
@@ -1058,15 +1081,15 @@ onBeforeUnmount(() => {
             </p>
           </div>
 
-          <div class="rounded-[10px] border border-white/[0.05] bg-[#0F1218] p-3.5">
+          <div class="glass-well rounded-[18px] p-4">
             <p class="flex items-center gap-1.5 text-xs text-[#7E8597] tabular-nums">
               <Volume2 class="h-3.5 w-3.5" /> 音轨（{{ audioStreams.length }}）
             </p>
-            <div class="mt-1.5 flex flex-wrap gap-1.5">
+            <div class="mt-2 flex flex-wrap gap-1.5">
               <span
                 v-for="a in audioStreams.slice(0, 5)"
                 :key="a.Index"
-                class="rounded-[6px] bg-white/[0.06] px-2 py-0.5 text-[11px] text-[#D6DAE4]"
+                class="glass-meta-chip rounded-full px-2.5 py-0.5 text-[11px] text-[#D6DAE4]"
               >
                 {{ a.DisplayTitle || a.Language || a.Codec || '默认音轨' }}
               </span>
@@ -1074,24 +1097,24 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <div class="rounded-[10px] border border-white/[0.05] bg-[#0F1218] p-3.5">
+          <div class="glass-well rounded-[18px] p-4">
             <div class="flex items-center justify-between gap-2">
               <p class="flex items-center gap-1.5 text-xs text-[#7E8597] tabular-nums">
                 <Subtitles class="h-3.5 w-3.5" /> 字幕（{{ subtitleStreams.length }}）
               </p>
               <button
                 type="button"
-                class="text-[11px] font-medium text-[#E5B869] transition-opacity hover:opacity-80"
+                class="rounded-full px-2 py-0.5 text-[11px] font-medium text-[#E5B869] transition-opacity hover:opacity-80"
                 @click="handleOpenOnlineSubtitle()"
               >
                 在线搜字幕
               </button>
             </div>
-            <div class="mt-1.5 flex flex-wrap gap-1.5">
+            <div class="mt-2 flex flex-wrap gap-1.5">
               <span
                 v-for="sub in subtitleStreams.slice(0, 6)"
                 :key="sub.Index"
-                class="rounded-[6px] bg-white/[0.06] px-2 py-0.5 text-[11px] text-[#D6DAE4]"
+                class="glass-meta-chip rounded-full px-2.5 py-0.5 text-[11px] text-[#D6DAE4]"
               >
                 {{ sub.DisplayTitle || sub.Title || sub.Language || '内嵌字幕' }}
               </span>
@@ -1103,19 +1126,18 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Series Seasons & Episodes -->
-    <div v-if="item && item.Type === 'Series'" class="mx-auto mt-8 max-w-[1360px] space-y-5 px-5 sm:px-7">
+    <div v-if="item && item.Type === 'Series'" class="mx-auto mt-8 max-w-[1360px] space-y-5 px-4 sm:px-7">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div v-if="seasons.length > 0" class="flex flex-wrap items-center gap-2">
+        <div
+          v-if="seasons.length > 0"
+          class="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        >
           <button
             v-for="season in seasons"
             :key="season.Id"
             type="button"
-            class="rounded-[9px] px-3.5 py-1.5 text-xs font-medium transition-colors"
-            :class="
-              selectedSeasonId === season.Id
-                ? 'bg-[#E5B869] text-[#0A0C10]'
-                : 'border border-white/[0.06] bg-[#12151C] text-[#A0A7B7] hover:border-white/[0.14] hover:text-[#EEF0F5]'
-            "
+            class="shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-medium transition-all duration-150"
+            :class="selectedSeasonId === season.Id ? 'glass-pill-active font-semibold' : 'glass-pill'"
             @click="handleSwitchSeason(season.Id)"
           >
             {{ season.Name }}
@@ -1126,7 +1148,7 @@ onBeforeUnmount(() => {
         <div v-if="episodes.length > 0" class="flex flex-wrap items-center gap-2">
           <select
             :value="activeSubtitleEpisode?.Id || ''"
-            class="cinema-input h-8 max-w-[220px] rounded-[9px] px-2.5 text-xs"
+            class="glass-select h-9 max-w-[230px] rounded-full px-3.5 text-xs"
             aria-label="选择要搜字幕的剧集"
             @change="selectedSeasonSubEpisodeId = ($event.target as HTMLSelectElement).value"
           >
@@ -1136,7 +1158,7 @@ onBeforeUnmount(() => {
           </select>
           <button
             type="button"
-            class="ghost-btn flex h-8 items-center gap-1.5 rounded-[9px] px-3 text-xs"
+            class="glass-pill flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium"
             @click="handleOpenOnlineSubtitle(activeSubtitleEpisode)"
           >
             <Subtitles class="h-3.5 w-3.5 text-[#E5B869]" />
@@ -1145,13 +1167,17 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div v-if="episodesLoading" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        <div v-for="n in 4" :key="n" class="skeleton-block aspect-video rounded-[14px] bg-[#12151C]" />
+      <div v-if="episodesLoading" class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+        <div
+          v-for="n in 4"
+          :key="n"
+          class="skeleton-block aspect-video rounded-[18px] border border-white/[0.06] bg-white/[0.05]"
+        />
       </div>
 
       <div
         v-else-if="episodes.length > 0"
-        class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4"
       >
         <EpisodeCard
           v-for="ep in episodes"
@@ -1162,7 +1188,7 @@ onBeforeUnmount(() => {
         />
       </div>
 
-      <div v-else class="cinema-surface rounded-[14px] p-8 text-center text-sm text-[#8C93A4]">
+      <div v-else class="glass-panel rounded-[22px] p-8 text-center text-sm text-[#8C93A4]">
         当前分季暂无可播剧集
       </div>
     </div>
@@ -1170,9 +1196,9 @@ onBeforeUnmount(() => {
     <!-- Cast & Crew Section -->
     <section
       v-if="item && castAndCrew.length > 0"
-      class="mx-auto mt-9 max-w-[1360px] space-y-3.5 px-5 sm:px-7"
+      class="mx-auto mt-9 max-w-[1360px] space-y-4 px-4 sm:mt-10 sm:px-7"
     >
-      <div class="flex items-baseline justify-between gap-2">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h2 class="flex items-center gap-2 text-[16px] font-semibold text-[#EEF0F5]">
           <Users class="h-4 w-4 text-[#E5B869]" />
           <span>演职员</span>
@@ -1180,16 +1206,16 @@ onBeforeUnmount(() => {
         <span class="text-xs text-[#7E8597]">点击演职员可查看影库中参演的全部作品</span>
       </div>
 
-      <div class="no-scrollbar flex gap-3.5 overflow-x-auto pb-2">
+      <div class="no-scrollbar -mx-4 flex gap-3.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:gap-4 sm:px-0">
         <button
           v-for="person in castAndCrew"
           :key="getPersonKey(person)"
           type="button"
-          class="group flex w-[112px] shrink-0 flex-col items-center rounded-[14px] border border-white/[0.06] bg-[#12151C] px-2.5 py-3.5 text-center transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E5B869]/45 sm:w-[124px]"
+          class="glass-panel glass-cast-card group flex w-[116px] shrink-0 flex-col items-center rounded-[22px] px-3 py-4 text-center transition-all duration-150 hover:-translate-y-0.5 sm:w-[130px]"
           @click="openPersonFilmography(person)"
         >
           <div
-            class="relative h-16 w-16 overflow-hidden rounded-full border border-white/[0.08] bg-[#0F1218] transition-colors group-hover:border-[#E5B869]/50 sm:h-[72px] sm:w-[72px]"
+            class="glass-avatar-ring relative h-16 w-16 overflow-hidden rounded-full transition-colors group-hover:border-[#E5B869]/55 sm:h-[74px] sm:w-[74px]"
           >
             <img
               v-if="getPersonAvatarUrl(person) && !brokenPersonIds[getPersonKey(person)]"
@@ -1208,7 +1234,7 @@ onBeforeUnmount(() => {
           </div>
 
           <p
-            class="mt-2.5 w-full truncate text-[12.5px] font-medium text-[#EEF0F5] transition-colors group-hover:text-[#F3D396]"
+            class="mt-3 w-full truncate text-[12.5px] font-medium text-[#EEF0F5] transition-colors group-hover:text-[#F3D396]"
             :title="person.Name"
           >
             {{ person.Name }}
@@ -1226,7 +1252,7 @@ onBeforeUnmount(() => {
     <!-- Similar Recommendations Horizontal Poster Shelf -->
     <section
       v-if="item && (similarLoading || similarItems.length > 0)"
-      class="mx-auto mt-9 max-w-[1360px] space-y-3.5 px-5 sm:px-7"
+      class="mx-auto mt-9 max-w-[1360px] space-y-4 px-4 sm:mt-10 sm:px-7"
     >
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-baseline gap-2.5">
@@ -1234,10 +1260,10 @@ onBeforeUnmount(() => {
           <span class="hidden text-xs text-[#7E8597] sm:inline">根据题材与风格为您推荐</span>
         </div>
 
-        <div v-if="similarItems.length > 4" class="hidden items-center gap-1.5 sm:flex">
+        <div v-if="similarItems.length > 4" class="hidden items-center gap-2 sm:flex">
           <button
             type="button"
-            class="ghost-btn flex h-7 w-7 items-center justify-center rounded-[8px]"
+            class="glass-pill flex h-8 w-8 items-center justify-center rounded-full"
             aria-label="向左滚动相似推荐"
             @click="scrollSimilarShelf('left')"
           >
@@ -1245,7 +1271,7 @@ onBeforeUnmount(() => {
           </button>
           <button
             type="button"
-            class="ghost-btn flex h-7 w-7 items-center justify-center rounded-[8px]"
+            class="glass-pill flex h-8 w-8 items-center justify-center rounded-full"
             aria-label="向右滚动相似推荐"
             @click="scrollSimilarShelf('right')"
           >
@@ -1254,23 +1280,26 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div v-if="similarLoading && similarItems.length === 0" class="no-scrollbar flex gap-4 overflow-x-auto pb-1">
+      <div
+        v-if="similarLoading && similarItems.length === 0"
+        class="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
+      >
         <div
           v-for="n in 6"
           :key="n"
-          class="skeleton-block aspect-[2/3] w-[152px] shrink-0 rounded-[12px] bg-[#12151C] sm:w-[172px]"
+          class="skeleton-block aspect-[2/3] w-[152px] shrink-0 rounded-[16px] border border-white/[0.06] bg-white/[0.05] sm:w-[172px]"
         />
       </div>
 
       <div
         v-else
         ref="similarShelfRef"
-        class="no-scrollbar flex gap-4 overflow-x-auto pb-2"
+        class="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:gap-5 sm:px-0"
       >
         <div
           v-for="sim in similarItems"
           :key="sim.Id"
-          class="w-[152px] shrink-0 sm:w-[172px]"
+          class="w-[152px] shrink-0 sm:w-[174px]"
         >
           <PosterCard
             :item="sim"
@@ -1281,22 +1310,22 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <!-- Built-in Person Filmography Modal -->
+    <!-- Built-in Person Filmography Floating Glass Modal -->
     <Teleport to="body">
       <div
         v-if="selectedPerson"
-        class="fixed inset-0 z-[85] flex items-center justify-center bg-black/72 p-4 backdrop-blur-md"
+        role="dialog"
+        aria-modal="true"
+        class="glass-modal-backdrop fixed inset-0 z-[85] flex items-center justify-center p-4 backdrop-blur-lg"
         @click.self="closePersonFilmography"
       >
         <div
-          class="modal-surface flex max-h-[86dvh] w-full max-w-4xl flex-col overflow-hidden rounded-[24px] shadow-cinema sm:rounded-[28px]"
+          class="modal-surface glass-modal flex max-h-[86dvh] w-full max-w-4xl flex-col overflow-hidden rounded-[28px]"
         >
           <!-- Modal Header -->
-          <div class="flex items-center justify-between gap-4 border-b border-white/[0.06] px-6 py-4">
+          <div class="flex items-center justify-between gap-4 border-b border-white/[0.08] px-6 py-4 sm:px-7 sm:py-5">
             <div class="flex min-w-0 items-center gap-3.5">
-              <div
-                class="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-white/[0.1] bg-[#0F1218]"
-              >
+              <div class="glass-avatar-ring h-12 w-12 shrink-0 overflow-hidden rounded-full">
                 <img
                   v-if="
                     getPersonAvatarUrl(selectedPerson) &&
@@ -1329,7 +1358,7 @@ onBeforeUnmount(() => {
 
             <button
               type="button"
-              class="shrink-0 rounded-[9px] p-1.5 text-[#8C93A4] transition-colors hover:bg-white/[0.08] hover:text-[#EEF0F5]"
+              class="glass-close-circle flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
               aria-label="关闭作品列表"
               @click="closePersonFilmography"
             >
@@ -1338,10 +1367,10 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Modal Body -->
-          <div class="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+          <div class="flex-1 space-y-5 overflow-y-auto px-6 py-5 sm:px-7 sm:py-6">
             <p
               v-if="personBio"
-              class="line-clamp-3 rounded-[12px] border border-white/[0.06] bg-[#12151C] px-4 py-3 text-xs leading-relaxed text-[#A0A7B7]"
+              class="glass-well line-clamp-3 rounded-[18px] px-4 py-3.5 text-xs leading-relaxed text-[#A0A7B7]"
             >
               {{ personBio }}
             </p>
@@ -1353,19 +1382,19 @@ onBeforeUnmount(() => {
               <div
                 v-for="n in 8"
                 :key="n"
-                class="skeleton-block aspect-[2/3] rounded-[12px] bg-[#12151C]"
+                class="skeleton-block aspect-[2/3] rounded-[16px] border border-white/[0.06] bg-white/[0.05]"
               />
             </div>
 
             <div
               v-else-if="filmographyError"
-              class="rounded-[14px] border border-[#E5484D]/25 bg-[#12151C] p-6 text-center"
+              class="glass-well rounded-[20px] border-[#E5484D]/30 p-6 text-center"
             >
               <AlertCircle class="mx-auto h-7 w-7 text-[#F28488]" :stroke-width="1.6" />
               <p class="mt-2 text-sm text-[#EEF0F5]">{{ filmographyError }}</p>
               <button
                 type="button"
-                class="gold-btn mt-4 inline-flex items-center gap-1.5 rounded-[10px] px-4 py-2 text-xs"
+                class="gold-btn mt-4 inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold"
                 @click="loadPersonFilmography(selectedPerson)"
               >
                 <RefreshCw class="h-3.5 w-3.5" />
@@ -1375,7 +1404,7 @@ onBeforeUnmount(() => {
 
             <div
               v-else-if="filmographyItems.length === 0"
-              class="rounded-[14px] border border-white/[0.06] bg-[#12151C] p-8 text-center"
+              class="glass-well rounded-[20px] p-8 text-center"
             >
               <Film class="mx-auto h-8 w-8 text-[#6F7687]" :stroke-width="1.5" />
               <p class="mt-2.5 text-sm font-medium text-[#EEF0F5]">影库暂未收录其他相关作品</p>
@@ -1408,3 +1437,366 @@ onBeforeUnmount(() => {
     />
   </div>
 </template>
+
+<style scoped>
+.detail-hero-img {
+  opacity: 0.52;
+  filter: saturate(1.12);
+}
+
+.detail-hero-scrim {
+  background:
+    radial-gradient(ellipse at 25% 15%, rgba(229, 184, 105, 0.12), transparent 58%),
+    linear-gradient(
+      to bottom,
+      rgba(10, 12, 16, 0.34) 0%,
+      rgba(10, 12, 16, 0.68) 58%,
+      var(--cas-canvas, #0a0c10) 100%
+    );
+}
+
+.detail-ambient-fallback {
+  background: radial-gradient(ellipse at top, rgba(229, 184, 105, 0.1), transparent 68%);
+}
+
+:global(html.light) .detail-hero-img {
+  opacity: 0.42;
+  filter: saturate(1.18);
+}
+
+:global(html.light) .detail-hero-scrim {
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(229, 184, 105, 0.18), transparent 56%),
+    linear-gradient(
+      to bottom,
+      rgba(247, 245, 240, 0.34) 0%,
+      rgba(247, 245, 240, 0.72) 60%,
+      var(--cas-canvas, #f7f5f0) 100%
+    );
+}
+
+:global(html.light) .detail-ambient-fallback {
+  background: radial-gradient(ellipse at top, rgba(200, 147, 58, 0.12), transparent 68%);
+}
+
+.detail-back-pill {
+  background: rgba(14, 18, 28, 0.56);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #eef0f5;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 10px 24px -12px rgba(0, 0, 0, 0.65);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 120ms ease;
+}
+
+.detail-back-pill:hover {
+  background: rgba(24, 30, 44, 0.72);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.detail-back-pill:active {
+  transform: scale(0.97);
+}
+
+:global(html.light) .detail-back-pill {
+  background: rgba(255, 254, 251, 0.68);
+  border-color: rgba(255, 255, 255, 0.86);
+  color: #1c1917;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 10px 24px -12px rgba(28, 25, 23, 0.24),
+    0 1px 3px rgba(28, 25, 23, 0.08);
+}
+
+:global(html.light) .detail-back-pill:hover {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.detail-poster-frame {
+  background: rgba(18, 22, 32, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 24px 56px -18px rgba(0, 0, 0, 0.75);
+}
+
+:global(html.light) .detail-poster-frame {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 24px 54px -18px rgba(28, 25, 23, 0.34),
+    0 2px 8px rgba(28, 25, 23, 0.08);
+}
+
+.detail-glass-deck {
+  background: rgba(14, 18, 28, 0.44);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 24px 60px -24px rgba(0, 0, 0, 0.72);
+}
+
+:global(html.light) .detail-glass-deck {
+  background: rgba(255, 254, 250, 0.54);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border-color: rgba(255, 255, 255, 0.84);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 20px 52px -22px rgba(28, 25, 23, 0.2),
+    0 2px 6px rgba(28, 25, 23, 0.06);
+}
+
+.glass-panel {
+  background: rgba(18, 22, 32, 0.54);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 44px -24px rgba(0, 0, 0, 0.68);
+}
+
+:global(html.light) .glass-panel {
+  background: rgba(255, 254, 251, 0.64);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 16px 38px -20px rgba(28, 25, 23, 0.15),
+    0 1px 3px rgba(28, 25, 23, 0.05);
+}
+
+.glass-cast-card:hover {
+  border-color: rgba(229, 184, 105, 0.48);
+}
+
+:global(html.light) .glass-cast-card:hover {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(184, 132, 50, 0.5);
+}
+
+.glass-well {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.glass-well-interactive:hover {
+  background: rgba(255, 255, 255, 0.085);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+:global(html.light) .glass-well {
+  background: rgba(255, 255, 255, 0.58);
+  border-color: rgba(28, 25, 23, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 4px 14px -8px rgba(28, 25, 23, 0.08);
+}
+
+:global(html.light) .glass-well-interactive:hover {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(28, 25, 23, 0.18);
+}
+
+.glass-card-active {
+  background: rgba(229, 184, 105, 0.12);
+  border: 1px solid rgba(229, 184, 105, 0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.24),
+    0 10px 26px -16px rgba(229, 184, 105, 0.35);
+}
+
+:global(html.light) .glass-card-active {
+  background: rgba(255, 250, 238, 0.88);
+  border-color: rgba(184, 132, 50, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 8px 22px -12px rgba(184, 132, 50, 0.24);
+}
+
+.glass-meta-chip {
+  background: rgba(255, 255, 255, 0.075);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+:global(html.light) .glass-meta-chip {
+  background: rgba(255, 255, 255, 0.66);
+  border-color: rgba(28, 25, 23, 0.09);
+}
+
+.glass-avatar-ring {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+}
+
+:global(html.light) .glass-avatar-ring {
+  background: rgba(28, 25, 23, 0.05);
+  border-color: rgba(28, 25, 23, 0.1);
+}
+
+.glass-pill,
+.glass-close-circle {
+  background: rgba(255, 255, 255, 0.075);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: #e4e7f0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-pill:hover:not(:disabled),
+.glass-close-circle:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.glass-pill:active:not(:disabled),
+.glass-close-circle:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.glass-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:global(html.light) .glass-pill,
+:global(html.light) .glass-close-circle {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(28, 25, 23, 0.11);
+  color: #292524;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 3px 10px -4px rgba(28, 25, 23, 0.09);
+}
+
+:global(html.light) .glass-pill:hover:not(:disabled),
+:global(html.light) .glass-close-circle:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(28, 25, 23, 0.2);
+  color: #1c1917;
+}
+
+.glass-pill-active {
+  background: #e5b869;
+  border: 1px solid rgba(255, 240, 200, 0.38);
+  color: #0a0c10;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    0 8px 20px -10px rgba(229, 184, 105, 0.52);
+}
+
+:global(html.light) .glass-pill-active {
+  background: #1c1917;
+  border-color: rgba(28, 25, 23, 0.92);
+  color: #faf8f4;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 8px 18px -10px rgba(28, 25, 23, 0.42);
+}
+
+.glass-pill-rose {
+  background: rgba(229, 72, 77, 0.16);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(242, 132, 136, 0.45);
+  color: #f6a0a3;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 220, 0.16);
+}
+
+:global(html.light) .glass-pill-rose {
+  background: rgba(254, 242, 242, 0.84);
+  border-color: rgba(220, 38, 38, 0.34);
+  color: #b91c1c;
+}
+
+.glass-pill-emerald {
+  background: rgba(76, 195, 138, 0.15);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(76, 195, 138, 0.44);
+  color: #63d49e;
+  box-shadow: inset 0 1px 0 rgba(210, 255, 235, 0.16);
+}
+
+:global(html.light) .glass-pill-emerald {
+  background: rgba(240, 253, 244, 0.86);
+  border-color: rgba(22, 163, 74, 0.36);
+  color: #15803d;
+}
+
+.glass-select {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #eef0f5;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.glass-select:focus {
+  outline: none;
+  border-color: rgba(229, 184, 105, 0.62);
+  box-shadow: 0 0 0 3px rgba(229, 184, 105, 0.16);
+}
+
+.glass-select option {
+  background-color: #141821;
+  color: #eef0f5;
+}
+
+:global(html.light) .glass-select {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(28, 25, 23, 0.12);
+  color: #1c1917;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+:global(html.light) .glass-select option {
+  background-color: #ffffff;
+  color: #1c1917;
+}
+
+.glass-modal-backdrop {
+  background: rgba(6, 8, 12, 0.64);
+}
+
+:global(html.light) .glass-modal-backdrop {
+  background: rgba(28, 25, 23, 0.34);
+}
+
+.glass-modal {
+  background: rgba(16, 20, 30, 0.78);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 32px 84px -20px rgba(0, 0, 0, 0.8);
+}
+
+:global(html.light) .glass-modal {
+  background: rgba(255, 254, 250, 0.82);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border-color: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 28px 72px -18px rgba(28, 25, 23, 0.24),
+    0 2px 8px rgba(28, 25, 23, 0.06);
+}
+</style>

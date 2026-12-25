@@ -446,9 +446,15 @@ public final class AppStore: ObservableObject {
         targetLine: EdgeLine,
         preferHLS: Bool
     ) -> URL? {
-        guard let token = activeProfile?.accessToken else { return nil }
+        guard let profile = activeProfile else { return nil }
         let raw = preferHLS ? resolution.hlsURL.absoluteString : resolution.directURL.absoluteString
-        let remapped = client.remapStreamUrlToLine(raw, targetBaseUrl: targetLine.url, accessToken: token)
+        let remapped = client.remapStreamUrlToLine(
+            raw,
+            targetBaseUrl: targetLine.url,
+            accessToken: profile.accessToken,
+            userId: profile.userId,
+            deviceId: client.getDeviceIdentity().deviceId
+        )
         return URL(string: remapped)
     }
 
@@ -456,12 +462,15 @@ public final class AppStore: ObservableObject {
         for resolution: PlaybackResolution,
         targetLine: EdgeLine
     ) -> [ExternalSubtitleTrack] {
-        guard let token = activeProfile?.accessToken else { return resolution.externalSubtitles }
+        guard let profile = activeProfile else { return resolution.externalSubtitles }
+        let deviceId = client.getDeviceIdentity().deviceId
         return resolution.externalSubtitles.compactMap { track in
             let remapped = client.remapStreamUrlToLine(
                 track.vttURL.absoluteString,
                 targetBaseUrl: targetLine.url,
-                accessToken: token
+                accessToken: profile.accessToken,
+                userId: profile.userId,
+                deviceId: deviceId
             )
             guard let url = URL(string: remapped) else { return nil }
             return ExternalSubtitleTrack(

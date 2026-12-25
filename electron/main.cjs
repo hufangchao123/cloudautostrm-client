@@ -10,7 +10,7 @@ const crypto = require('node:crypto');
 const { spawn, execFileSync } = require('node:child_process');
 const mpvEngine = require('./mpvEngine.cjs');
 
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.4.0';
 const IS_SMOKE_TEST = process.argv.includes('--smoke-test');
 
 /** @type {BrowserWindow | null} */
@@ -27,12 +27,12 @@ let currentChromeTheme = 'dark';
 
 const THEME_COLORS = {
   dark: {
-    background: '#0A0C10',
-    overlayColor: '#0A0C10',
+    background: '#080A0F',
+    overlayColor: '#080A0F',
     symbolColor: '#9CA3AF',
   },
   light: {
-    background: '#F7F5F0',
+    background: '#F4F2EC',
     overlayColor: '#F7F5F0',
     symbolColor: '#4B5563',
   },

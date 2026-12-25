@@ -98,41 +98,49 @@ function handleToggleLock(lineId: string, lineName: string): void {
   <Teleport to="body">
     <div
       v-if="showLineModal"
-      class="fixed inset-0 z-[92] flex items-center justify-center bg-black/72 p-4 backdrop-blur-md"
+      class="fixed inset-0 z-[92] flex items-center justify-center bg-black/55 p-4 backdrop-blur-md"
       @click.self="showLineModal = false"
     >
       <div
-        class="cinema-glass flex max-h-[86dvh] w-full max-w-xl flex-col overflow-hidden rounded-[18px] shadow-cinema"
+        class="modal-surface flex max-h-[86dvh] w-full max-w-xl flex-col overflow-hidden rounded-[26px]"
       >
-        <div class="flex items-center justify-between border-b border-white/[0.06] px-6 py-4">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between border-b border-white/[0.08] px-6 py-4">
           <div>
-            <h3 class="text-[15px] font-semibold text-[#EEF0F5]">切换观影线路</h3>
+            <h3 class="text-[16px] font-semibold tracking-tight text-[#EEF0F5]">切换观影线路</h3>
             <p class="mt-0.5 text-xs text-[#8C93A4]">
               切换线路无需重新登录，所有片源地址会自动切换至新节点
             </p>
           </div>
           <button
             type="button"
-            class="rounded-[8px] p-1.5 text-[#8C93A4] transition-colors hover:bg-white/[0.08] hover:text-[#EEF0F5]"
+            aria-label="关闭切换线路弹窗"
+            class="glass-pill flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#8C93A4] transition-all hover:text-[#EEF0F5] active:scale-95"
             @click="showLineModal = false"
           >
             <X class="h-4 w-4" />
           </button>
         </div>
 
-        <div class="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+        <div class="flex-1 space-y-5 overflow-y-auto px-6 py-5">
           <!-- Smart Auto-Routing Strip -->
-          <div class="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-white/[0.06] bg-[#12151C] px-4 py-3">
+          <div
+            class="glass-well flex flex-wrap items-center justify-between gap-3 rounded-[18px] px-4 py-3.5"
+          >
             <div class="min-w-0">
-              <p class="text-xs font-medium text-[#EEF0F5]">启动与切换网络时自动选最快线路</p>
-              <p class="mt-0.5 text-[11px] text-[#7E8597]">
-                {{ lockedLineId ? '当前已手动锁定指定线路，解锁后恢复自动优选' : '在家自动走内网直连，出门自动切低延迟边缘节点' }}
+              <p class="text-[13px] font-medium text-[#EEF0F5]">启动与切换网络时自动选最快线路</p>
+              <p class="mt-0.5 text-[11.5px] text-[#7E8597]">
+                {{
+                  lockedLineId
+                    ? '当前已手动锁定指定线路，解锁后恢复自动优选'
+                    : '在家自动走内网直连，出门自动切低延迟边缘节点'
+                }}
               </p>
             </div>
             <div class="flex items-center gap-2">
               <button
                 type="button"
-                class="ghost-btn flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-xs text-[#F3D396]"
+                class="glass-pill flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-[#F3D396] transition-transform hover:border-[#E5B869]/40 active:scale-95"
                 :disabled="testing"
                 @click="handlePickFastest"
               >
@@ -141,11 +149,11 @@ function handleToggleLock(lineId: string, lineName: string): void {
               </button>
               <button
                 type="button"
-                class="rounded-[8px] border px-2.5 py-1 text-xs font-medium transition-colors"
+                class="rounded-full border px-3 py-1.5 text-xs font-semibold transition-all active:scale-95"
                 :class="
                   autoSelectFastest
-                    ? 'border-[#E5B869]/45 bg-[#E5B869]/15 text-[#E5B869]'
-                    : 'border-white/[0.08] bg-white/[0.04] text-[#8C93A4]'
+                    ? 'border-[#E5B869]/50 bg-[#E5B869]/15 text-[#E5B869]'
+                    : 'border-white/[0.1] bg-white/[0.04] text-[#8C93A4]'
                 "
                 @click="setAutoSelectFastest(!autoSelectFastest)"
               >
@@ -162,11 +170,14 @@ function handleToggleLock(lineId: string, lineName: string): void {
               </span>
               <button
                 type="button"
-                class="ghost-btn flex items-center gap-1.5 rounded-[8px] px-3 py-1 text-xs"
+                class="glass-pill flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#D6DAE4] transition-transform hover:border-[#E5B869]/35 active:scale-95"
                 :disabled="testing"
                 @click="runSpeedTest"
               >
-                <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin text-[#E5B869]': testing }" />
+                <RefreshCw
+                  class="h-3.5 w-3.5"
+                  :class="{ 'animate-spin text-[#E5B869]': testing }"
+                />
                 <span>{{ testing ? '测速中' : '全部测速' }}</span>
               </button>
             </div>
@@ -174,11 +185,11 @@ function handleToggleLock(lineId: string, lineName: string): void {
             <div
               v-for="line in activeProfile?.lines || []"
               :key="line.id"
-              class="flex items-center justify-between gap-3 rounded-[12px] border px-4 py-3 transition-colors"
+              class="flex items-center justify-between gap-3 rounded-[16px] px-4 py-3 transition-all duration-200"
               :class="
                 activeLine?.id === line.id
-                  ? 'border-[#E5B869]/45 bg-[#181C26]'
-                  : 'border-white/[0.06] bg-[#12151C] hover:border-white/[0.12]'
+                  ? 'glass-well-active'
+                  : 'glass-well hover:border-white/[0.14]'
               "
             >
               <button
@@ -187,10 +198,10 @@ function handleToggleLock(lineId: string, lineName: string): void {
                 @click="handlePickLine(line.id)"
               >
                 <div class="flex items-center gap-2">
-                  <span class="truncate text-sm font-medium text-[#EEF0F5]">{{ line.name }}</span>
+                  <span class="truncate text-sm font-semibold text-[#EEF0F5]">{{ line.name }}</span>
                   <span
                     v-if="activeLine?.id === line.id"
-                    class="inline-flex items-center gap-1 rounded-[6px] bg-[#E5B869]/15 px-1.5 py-0.5 text-[11px] font-medium text-[#E5B869]"
+                    class="inline-flex items-center gap-1 rounded-full bg-[#E5B869]/15 px-2 py-0.5 text-[11px] font-semibold text-[#E5B869]"
                   >
                     <Check class="h-3 w-3" /> 使用中
                   </span>
@@ -198,10 +209,10 @@ function handleToggleLock(lineId: string, lineName: string): void {
                 <p class="mt-0.5 truncate text-xs text-[#7E8597]">{{ line.url }}</p>
               </button>
 
-              <div class="flex shrink-0 items-center gap-2">
+              <div class="flex shrink-0 items-center gap-1.5">
                 <span
                   v-if="latencies[line.id]"
-                  class="rounded-[6px] px-2 py-0.5 text-xs font-medium tabular-nums"
+                  class="rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums"
                   :class="
                     latencies[line.id].ok
                       ? (latencies[line.id].ms || 0) < 150
@@ -215,7 +226,7 @@ function handleToggleLock(lineId: string, lineName: string): void {
 
                 <button
                   type="button"
-                  class="rounded-[8px] p-1.5 transition-colors"
+                  class="rounded-full p-1.5 transition-colors"
                   :class="
                     lockedLineId === line.id
                       ? 'bg-[#E5B869]/15 text-[#E5B869]'
@@ -231,7 +242,7 @@ function handleToggleLock(lineId: string, lineName: string): void {
                 <button
                   v-if="(activeProfile?.lines.length || 0) > 1"
                   type="button"
-                  class="rounded-[8px] p-1.5 text-[#6F7687] transition-colors hover:bg-[#E5484D]/12 hover:text-[#F28488]"
+                  class="rounded-full p-1.5 text-[#6F7687] transition-colors hover:bg-[#E5484D]/12 hover:text-[#F28488]"
                   title="删除此线路"
                   @click.stop="removeLineFromActiveProfile(line.id)"
                 >
@@ -242,8 +253,8 @@ function handleToggleLock(lineId: string, lineName: string): void {
           </div>
 
           <!-- Add new line -->
-          <div class="rounded-[14px] border border-white/[0.06] bg-[#12151C] p-4">
-            <p class="text-xs font-medium text-[#EEF0F5]">添加新的观影线路</p>
+          <div class="glass-well rounded-[18px] p-4">
+            <p class="text-[13px] font-semibold text-[#EEF0F5]">添加新的观影线路</p>
             <p class="mt-0.5 text-xs text-[#7E8597]">选择常用模板快速填入，再按实际地址调整</p>
 
             <div class="mt-3 flex flex-wrap gap-2">
@@ -251,7 +262,7 @@ function handleToggleLock(lineId: string, lineName: string): void {
                 v-for="preset in quickPresets"
                 :key="preset.name"
                 type="button"
-                class="ghost-btn rounded-[8px] px-2.5 py-1 text-xs"
+                class="glass-pill rounded-full px-3 py-1 text-xs text-[#D6DAE4] transition-transform hover:border-[#E5B869]/35 active:scale-95"
                 @click="applyPreset(preset)"
               >
                 + {{ preset.name }}
@@ -263,20 +274,20 @@ function handleToggleLock(lineId: string, lineName: string): void {
                 v-model="newName"
                 type="text"
                 placeholder="线路名，如 阿里云边缘"
-                class="cinema-input rounded-[10px] px-3 py-2 text-sm sm:col-span-1"
+                class="cinema-input rounded-[12px] px-3 py-2 text-sm sm:col-span-1"
               />
               <input
                 v-model="newUrl"
                 type="text"
                 placeholder="地址，如 http://139.224.169.65:8097"
-                class="cinema-input rounded-[10px] px-3 py-2 text-sm sm:col-span-2"
+                class="cinema-input rounded-[12px] px-3 py-2 text-sm sm:col-span-2"
                 @keyup.enter="handleAddLine"
               />
             </div>
 
             <button
               type="button"
-              class="gold-btn mt-3 flex w-full items-center justify-center gap-1.5 rounded-[10px] px-4 py-2 text-sm"
+              class="solid-cta mt-3.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-full px-4 text-sm"
               @click="handleAddLine"
             >
               <Plus class="h-4 w-4" />

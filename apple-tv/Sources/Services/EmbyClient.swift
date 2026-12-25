@@ -5,7 +5,8 @@ public final class EmbyClient: @unchecked Sendable {
     public static let shared = EmbyClient()
 
     private let clientName = "CloudAutoStrm"
-    private let clientVersion = "0.1.0"
+    private let clientVersion = "0.4.0"
+    private let asciiDeviceHeader = "CloudAutoStrm-AppleTV"
     private let deviceStorageKey = "cas_tvos_device_identity_v1"
     private let session: URLSession
     private let decoder: JSONDecoder
@@ -51,7 +52,10 @@ public final class EmbyClient: @unchecked Sendable {
     }
 
     private func sanitizeHeaderToken(_ value: String) -> String {
-        value
+        let asciiScalars = value.unicodeScalars.filter { scalar in
+            scalar.isASCII && scalar.value >= 0x20 && scalar.value <= 0x7E
+        }
+        return String(String.UnicodeScalarView(asciiScalars))
             .replacingOccurrences(of: "\"", with: "")
             .replacingOccurrences(of: "\r", with: "")
             .replacingOccurrences(of: "\n", with: "")
@@ -60,20 +64,26 @@ public final class EmbyClient: @unchecked Sendable {
 
     public func buildEmbyHeaders(accessToken: String? = nil) -> [String: String] {
         let id = getDeviceIdentity()
-        let safeDevice = sanitizeHeaderToken(id.deviceName.isEmpty ? "Apple TV" : id.deviceName)
+        let safeDevice = asciiDeviceHeader
         let safeId = sanitizeHeaderToken(id.deviceId)
         var auth = "MediaBrowser Client=\"\(clientName)\", Device=\"\(safeDevice)\", DeviceId=\"\(safeId)\", Version=\"\(clientVersion)\""
         if let token = accessToken, !token.isEmpty {
-            auth += ", Token=\"\(sanitizeHeaderToken(token))\""
+            let safeToken = sanitizeHeaderToken(token)
+            if !safeToken.isEmpty {
+                auth += ", Token=\"\(safeToken)\""
+            }
         }
 
         var headers: [String: String] = [
             "X-Emby-Authorization": auth,
-            "X-CAS-Client-Device": "\(safeId);fp=\(id.fingerprint);platform=\(id.platform)",
+            "X-CAS-Client-Device": "\(safeId);fp=\(sanitizeHeaderToken(id.fingerprint));platform=\(sanitizeHeaderToken(id.platform))",
             "Accept": "application/json",
         ]
         if let token = accessToken, !token.isEmpty {
-            headers["X-Emby-Token"] = token
+            let safeToken = sanitizeHeaderToken(token)
+            if !safeToken.isEmpty {
+                headers["X-Emby-Token"] = safeToken
+            }
         }
         return headers
     }
@@ -93,7 +103,13 @@ public final class EmbyClient: @unchecked Sendable {
         return "http://\(trimmed)"
     }
 
-    public func remapStreamUrlToLine(_ rawUrl: String, targetBaseUrl: String, accessToken: String) -> String {
+    public func remapStreamUrlToLine(
+        _ rawUrl: String,
+        targetBaseUrl: String,
+        accessToken: String,
+        userId: String? = nil,
+        deviceId: String? = nil
+    ) -> String {
         let cleanTarget = normalizeBaseUrl(targetBaseUrl)
         guard !rawUrl.isEmpty, !cleanTarget.isEmpty,
               let targetComponents = URLComponents(string: cleanTarget) else {
@@ -115,16 +131,34 @@ public final class EmbyClient: @unchecked Sendable {
         parsed.host = targetComponents.host
         parsed.port = targetComponents.port
 
+        var items = parsed.queryItems ?? []
+        if let userId, !userId.isEmpty {
+            let hasUserId = items.contains { item in
+                item.name.caseInsensitiveCompare("UserId") == .orderedSame
+            }
+            if !hasUserId {
+                items.append(URLQueryItem(name: "UserId", value: userId))
+            }
+        }
+        if let deviceId, !deviceId.isEmpty {
+            let hasDeviceId = items.contains { item in
+                item.name.caseInsensitiveCompare("DeviceId") == .orderedSame
+            }
+            if !hasDeviceId {
+                items.append(URLQueryItem(name: "DeviceId", value: deviceId))
+            }
+        }
         if !accessToken.isEmpty {
-            var items = parsed.queryItems ?? []
             let hasKey = items.contains { item in
                 item.name.caseInsensitiveCompare("api_key") == .orderedSame
                     || item.name.caseInsensitiveCompare("ApiKey") == .orderedSame
             }
             if !hasKey {
                 items.append(URLQueryItem(name: "api_key", value: accessToken))
-                parsed.queryItems = items
             }
+        }
+        if !items.isEmpty {
+            parsed.queryItems = items
         }
 
         return parsed.url?.absoluteString ?? rawUrl
@@ -507,7 +541,13 @@ public final class EmbyClient: @unchecked Sendable {
 
         let directString: String
         if let rawDirect = mediaSource.directStreamUrl, !rawDirect.isEmpty {
-            directString = remapStreamUrlToLine(rawDirect, targetBaseUrl: cleanBase, accessToken: ctx.accessToken)
+            directString = remapStreamUrlToLine(
+                rawDirect,
+                targetBaseUrl: cleanBase,
+                accessToken: ctx.accessToken,
+                userId: ctx.userId,
+                deviceId: deviceId
+            )
         } else {
             let directBuilt = try makeURL(
                 baseUrl: cleanBase,
@@ -515,6 +555,7 @@ public final class EmbyClient: @unchecked Sendable {
                 query: [
                     "Static": "true",
                     "MediaSourceId": sourceId,
+                    "UserId": ctx.userId,
                     "DeviceId": deviceId,
                     "api_key": ctx.accessToken,
                 ]
@@ -524,10 +565,17 @@ public final class EmbyClient: @unchecked Sendable {
 
         let hlsString: String
         if let rawHls = mediaSource.transcodingUrl, !rawHls.isEmpty {
-            hlsString = remapStreamUrlToLine(rawHls, targetBaseUrl: cleanBase, accessToken: ctx.accessToken)
+            hlsString = remapStreamUrlToLine(
+                rawHls,
+                targetBaseUrl: cleanBase,
+                accessToken: ctx.accessToken,
+                userId: ctx.userId,
+                deviceId: deviceId
+            )
         } else {
             var hlsQuery: [String: String?] = [
                 "MediaSourceId": sourceId,
+                "UserId": ctx.userId,
                 "DeviceId": deviceId,
                 "api_key": ctx.accessToken,
                 "VideoCodec": "hevc,h264",
@@ -557,6 +605,7 @@ public final class EmbyClient: @unchecked Sendable {
     ) -> URL? {
         let cleanBase = normalizeBaseUrl(ctx.baseUrl)
         guard !cleanBase.isEmpty else { return nil }
+        let deviceId = getDeviceIdentity().deviceId
 
         if let delivery = stream.deliveryUrl, !delivery.isEmpty {
             let vttNormalized: String
@@ -565,14 +614,24 @@ public final class EmbyClient: @unchecked Sendable {
             } else {
                 vttNormalized = "/Videos/\(itemId)/\(mediaSourceId)/Subtitles/\(stream.index)/0/Stream.vtt"
             }
-            let remapped = remapStreamUrlToLine(vttNormalized, targetBaseUrl: cleanBase, accessToken: ctx.accessToken)
+            let remapped = remapStreamUrlToLine(
+                vttNormalized,
+                targetBaseUrl: cleanBase,
+                accessToken: ctx.accessToken,
+                userId: ctx.userId,
+                deviceId: deviceId
+            )
             return URL(string: remapped)
         }
 
         return try? makeURL(
             baseUrl: cleanBase,
             path: "/Videos/\(itemId)/\(mediaSourceId)/Subtitles/\(stream.index)/0/Stream.vtt",
-            query: ["api_key": ctx.accessToken]
+            query: [
+                "UserId": ctx.userId,
+                "DeviceId": deviceId,
+                "api_key": ctx.accessToken,
+            ]
         )
     }
 

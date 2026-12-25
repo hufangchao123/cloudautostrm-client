@@ -248,11 +248,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[1440px] space-y-5 px-5 pb-10 pt-2 sm:px-7">
+  <div class="safe-pb-page mx-auto max-w-[1440px] space-y-5 px-4 pb-12 pt-2 sm:px-7">
     <!-- Page Header -->
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-semibold text-[#EEF0F5]">
+        <h1 class="text-2xl font-semibold tracking-tight text-[#EEF0F5]">
           {{ selectedLibraryName || '全部片库' }}
         </h1>
         <p class="mt-1 text-xs text-[#7E8597] tabular-nums">
@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
         <button
           v-if="sortKey === 'random'"
           type="button"
-          class="gold-btn flex items-center gap-1.5 rounded-[10px] px-3.5 py-2 text-xs"
+          class="gold-btn flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold"
           :disabled="loading"
           @click="loadItems(true)"
         >
@@ -277,26 +277,24 @@ onBeforeUnmount(() => {
 
         <button
           type="button"
-          class="ghost-btn flex items-center gap-1.5 rounded-[10px] px-3.5 py-2 text-xs"
+          class="glass-pill flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-medium"
           :disabled="loading"
           @click="loadItems(true)"
         >
-          <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': loading }" />
+          <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin text-[#E5B869]': loading }" />
           <span>刷新</span>
         </button>
       </div>
     </div>
 
-    <!-- Library Switcher Chips -->
-    <div class="flex flex-wrap items-center gap-2">
+    <!-- Library Switcher Glass Capsules (single-row horizontal scroll on narrow mobile) -->
+    <div
+      class="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+    >
       <button
         type="button"
-        class="rounded-[9px] px-3.5 py-1.5 text-xs font-medium transition-colors"
-        :class="
-          !selectedLibraryId
-            ? 'bg-[#E5B869] text-[#0A0C10]'
-            : 'border border-white/[0.06] bg-[#12151C] text-[#A0A7B7] hover:border-white/[0.14] hover:text-[#EEF0F5]'
-        "
+        class="shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-medium transition-all duration-150"
+        :class="!selectedLibraryId ? 'glass-pill-active font-semibold' : 'glass-pill'"
         @click="pickLibrary('', '全部片库')"
       >
         全部片库
@@ -305,35 +303,29 @@ onBeforeUnmount(() => {
         v-for="lib in libraries"
         :key="lib.Id"
         type="button"
-        class="rounded-[9px] px-3.5 py-1.5 text-xs font-medium transition-colors"
-        :class="
-          selectedLibraryId === lib.Id
-            ? 'bg-[#E5B869] text-[#0A0C10]'
-            : 'border border-white/[0.06] bg-[#12151C] text-[#A0A7B7] hover:border-white/[0.14] hover:text-[#EEF0F5]'
-        "
+        class="shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-medium transition-all duration-150"
+        :class="selectedLibraryId === lib.Id ? 'glass-pill-active font-semibold' : 'glass-pill'"
         @click="pickLibrary(lib.Id, lib.Name)"
       >
         {{ lib.Name }}
       </button>
     </div>
 
-    <!-- Compact Multi-Dimensional Filter Bar -->
-    <div class="cinema-surface space-y-3 rounded-[14px] p-3.5 sm:px-4 sm:py-3.5">
-      <!-- Row 1: Pill Dimensions (Media Type / Watch Status / Video Spec) -->
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-2.5">
+    <!-- Compact Multi-Dimensional Frosted Glass Filter Bar -->
+    <div class="glass-panel space-y-3 rounded-[22px] p-3.5 sm:rounded-[26px] sm:px-5 sm:py-4">
+      <!-- Row 1: Pill Dimensions (single-row horizontal scroll on narrow mobile) -->
+      <div
+        class="no-scrollbar -mx-1 flex flex-nowrap items-center gap-2.5 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:flex-wrap sm:gap-x-4 sm:gap-y-2.5 sm:overflow-visible sm:px-0"
+      >
         <!-- Media Type -->
-        <div class="flex flex-wrap items-center gap-1">
-          <span class="mr-1.5 text-[11.5px] font-medium text-[#6F7687]">分类</span>
+        <div class="glass-subtrack flex shrink-0 items-center gap-1 rounded-full p-1">
+          <span class="pl-2.5 pr-1 text-[11px] font-medium text-[#7E8597] whitespace-nowrap">分类</span>
           <button
             v-for="opt in mediaTypeOptions"
             :key="opt.id"
             type="button"
-            class="rounded-[8px] px-2.5 py-1 text-xs font-medium transition-colors"
-            :class="
-              typeFilter === opt.id
-                ? 'bg-[#1D222E] text-[#F3D396]'
-                : 'text-[#8C93A4] hover:bg-white/[0.04] hover:text-[#EEF0F5]'
-            "
+            class="whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-all duration-150"
+            :class="typeFilter === opt.id ? 'glass-subpill-active' : 'glass-subpill'"
             @click="typeFilter = opt.id"
           >
             {{ opt.label }}
@@ -341,18 +333,14 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Watch Status -->
-        <div class="flex flex-wrap items-center gap-1">
-          <span class="mr-1.5 text-[11.5px] font-medium text-[#6F7687]">状态</span>
+        <div class="glass-subtrack flex shrink-0 items-center gap-1 rounded-full p-1">
+          <span class="pl-2.5 pr-1 text-[11px] font-medium text-[#7E8597] whitespace-nowrap">状态</span>
           <button
             v-for="opt in watchOptions"
             :key="opt.id"
             type="button"
-            class="rounded-[8px] px-2.5 py-1 text-xs font-medium transition-colors"
-            :class="
-              watchFilter === opt.id
-                ? 'bg-[#1D222E] text-[#F3D396]'
-                : 'text-[#8C93A4] hover:bg-white/[0.04] hover:text-[#EEF0F5]'
-            "
+            class="whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-all duration-150"
+            :class="watchFilter === opt.id ? 'glass-subpill-active' : 'glass-subpill'"
             @click="watchFilter = opt.id"
           >
             {{ opt.label }}
@@ -360,18 +348,14 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Video Spec -->
-        <div class="flex flex-wrap items-center gap-1">
-          <span class="mr-1.5 text-[11.5px] font-medium text-[#6F7687]">画质</span>
+        <div class="glass-subtrack flex shrink-0 items-center gap-1 rounded-full p-1">
+          <span class="pl-2.5 pr-1 text-[11px] font-medium text-[#7E8597] whitespace-nowrap">画质</span>
           <button
             v-for="opt in specOptions"
             :key="opt.id"
             type="button"
-            class="rounded-[8px] px-2.5 py-1 text-xs font-medium transition-colors"
-            :class="
-              specFilter === opt.id
-                ? 'bg-[#1D222E] text-[#F3D396]'
-                : 'text-[#8C93A4] hover:bg-white/[0.04] hover:text-[#EEF0F5]'
-            "
+            class="whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-all duration-150"
+            :class="specFilter === opt.id ? 'glass-subpill-active' : 'glass-subpill'"
             @click="specFilter = opt.id"
           >
             {{ opt.label }}
@@ -379,19 +363,19 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <!-- Row 2: Compact Dropdowns (Genre / Year / Sort) + Quick Reset -->
+      <!-- Row 2: Compact Frosted Glass Dropdown Capsules + Quick Reset (horizontal scroll on narrow mobile) -->
       <div
-        class="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/[0.06] pt-3"
+        class="no-scrollbar -mx-1 flex flex-nowrap items-center justify-between gap-2.5 overflow-x-auto border-t border-white/[0.08] px-1 pt-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
       >
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex shrink-0 flex-nowrap items-center gap-2 sm:flex-wrap sm:gap-2.5">
           <!-- Genre Dropdown -->
-          <label class="relative flex items-center gap-1.5">
-            <span class="text-[11.5px] font-medium text-[#6F7687]">题材</span>
+          <label class="relative flex shrink-0 items-center gap-1.5">
+            <span class="text-[11.5px] font-medium text-[#7E8597]">题材</span>
             <span class="relative inline-flex items-center">
               <select
                 v-model="genreFilter"
                 aria-label="按题材筛选"
-                class="cinema-input min-w-[112px] cursor-pointer appearance-none rounded-[9px] py-1.5 pl-3 pr-8 text-xs font-medium"
+                class="glass-select min-w-[112px] cursor-pointer appearance-none rounded-full py-1.5 pl-3.5 pr-8 text-xs font-medium"
               >
                 <option value="">全部题材</option>
                 <option v-for="g in genres" :key="g" :value="g">{{ g }}</option>
@@ -403,13 +387,13 @@ onBeforeUnmount(() => {
           </label>
 
           <!-- Year Dropdown -->
-          <label class="relative flex items-center gap-1.5">
-            <span class="text-[11.5px] font-medium text-[#6F7687]">年份</span>
+          <label class="relative flex shrink-0 items-center gap-1.5">
+            <span class="text-[11.5px] font-medium text-[#7E8597]">年份</span>
             <span class="relative inline-flex items-center">
               <select
                 v-model="yearFilter"
                 aria-label="按上映年份筛选"
-                class="cinema-input min-w-[118px] cursor-pointer appearance-none rounded-[9px] py-1.5 pl-3 pr-8 text-xs font-medium tabular-nums"
+                class="glass-select min-w-[118px] cursor-pointer appearance-none rounded-full py-1.5 pl-3.5 pr-8 text-xs font-medium tabular-nums"
               >
                 <option v-for="y in yearOptions" :key="y.value" :value="y.value">
                   {{ y.label }}
@@ -422,13 +406,13 @@ onBeforeUnmount(() => {
           </label>
 
           <!-- Sort Dropdown -->
-          <label class="relative flex items-center gap-1.5">
-            <span class="text-[11.5px] font-medium text-[#6F7687]">排序</span>
+          <label class="relative flex shrink-0 items-center gap-1.5">
+            <span class="text-[11.5px] font-medium text-[#7E8597]">排序</span>
             <span class="relative inline-flex items-center">
               <select
                 v-model="sortKey"
                 aria-label="排序方式"
-                class="cinema-input min-w-[116px] cursor-pointer appearance-none rounded-[9px] py-1.5 pl-3 pr-8 text-xs font-medium"
+                class="glass-select min-w-[116px] cursor-pointer appearance-none rounded-full py-1.5 pl-3.5 pr-8 text-xs font-medium"
               >
                 <option v-for="s in sortOptions" :key="s.id" :value="s.id">
                   {{ s.label }}
@@ -444,7 +428,7 @@ onBeforeUnmount(() => {
         <button
           v-if="hasActiveFilters"
           type="button"
-          class="ghost-btn inline-flex items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-xs"
+          class="glass-pill inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium"
           @click="resetAllFilters"
         >
           <RotateCcw class="h-3.5 w-3.5 text-[#E5B869]" />
@@ -456,7 +440,7 @@ onBeforeUnmount(() => {
     <!-- Error Notice -->
     <div
       v-if="errorText"
-      class="rounded-[12px] border border-[#E5484D]/30 bg-[#E5484D]/10 px-4 py-3 text-xs text-[#FAD4D6]"
+      class="rounded-[18px] border border-[#E5484D]/30 bg-[#E5484D]/10 px-4 py-3 text-xs text-[#FAD4D6] backdrop-blur-[16px]"
     >
       {{ errorText }}
     </div>
@@ -469,7 +453,7 @@ onBeforeUnmount(() => {
       <div
         v-for="n in 12"
         :key="n"
-        class="skeleton-block aspect-[2/3] rounded-[12px] bg-[#12151C]"
+        class="skeleton-block aspect-[2/3] rounded-[16px] border border-white/[0.06] bg-white/[0.05]"
       />
     </div>
 
@@ -488,10 +472,14 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Empty State with Reset Action -->
-    <div v-else class="cinema-surface rounded-[14px] p-12 text-center">
-      <Film class="mx-auto h-9 w-9 text-[#6F7687]" :stroke-width="1.5" />
-      <p class="mt-3 text-sm font-medium text-[#EEF0F5]">当前筛选条件下暂无影片</p>
-      <p class="mt-1 text-xs text-[#8C93A4]">
+    <div v-else class="glass-panel rounded-[24px] p-12 text-center">
+      <div
+        class="glass-subtrack mx-auto flex h-14 w-14 items-center justify-center rounded-full"
+      >
+        <Film class="h-6 w-6 text-[#8C93A4]" :stroke-width="1.6" />
+      </div>
+      <p class="mt-4 text-sm font-semibold text-[#EEF0F5]">当前筛选条件下暂无影片</p>
+      <p class="mt-1.5 text-xs text-[#8C93A4]">
         {{
           hasActiveFilters
             ? '试试放宽画质、年份或观看状态筛选，看看更多影库收藏'
@@ -502,7 +490,7 @@ onBeforeUnmount(() => {
         <button
           v-if="hasActiveFilters"
           type="button"
-          class="gold-btn inline-flex items-center gap-1.5 rounded-[10px] px-5 py-2 text-xs"
+          class="gold-btn inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold"
           @click="resetAllFilters"
         >
           <RotateCcw class="h-3.5 w-3.5" />
@@ -511,7 +499,7 @@ onBeforeUnmount(() => {
         <button
           v-else
           type="button"
-          class="ghost-btn inline-flex items-center gap-1.5 rounded-[10px] px-4 py-2 text-xs"
+          class="glass-pill inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-medium"
           @click="loadItems(true)"
         >
           <RefreshCw class="h-3.5 w-3.5" />
@@ -524,7 +512,7 @@ onBeforeUnmount(() => {
     <div v-if="canLoadMore" class="flex justify-center pt-2">
       <button
         type="button"
-        class="ghost-btn rounded-[10px] px-7 py-2.5 text-xs tabular-nums"
+        class="glass-pill rounded-full px-7 py-2.5 text-xs font-medium tabular-nums"
         :disabled="loadingMore"
         @click="loadItems(false)"
       >
@@ -538,7 +526,7 @@ onBeforeUnmount(() => {
     >
       <button
         type="button"
-        class="ghost-btn inline-flex items-center gap-1.5 rounded-[10px] px-6 py-2.5 text-xs"
+        class="glass-pill inline-flex items-center gap-1.5 rounded-full px-6 py-2.5 text-xs font-medium"
         @click="loadItems(true)"
       >
         <Shuffle class="h-3.5 w-3.5 text-[#E5B869]" />
@@ -547,3 +535,181 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.glass-panel {
+  background: rgba(18, 22, 32, 0.54);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 44px -24px rgba(0, 0, 0, 0.68);
+}
+
+:global(html.light) .glass-panel {
+  background: rgba(255, 254, 251, 0.64);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 16px 38px -20px rgba(28, 25, 23, 0.15),
+    0 1px 3px rgba(28, 25, 23, 0.05);
+}
+
+.glass-subtrack {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+:global(html.light) .glass-subtrack {
+  background: rgba(28, 25, 23, 0.045);
+  border-color: rgba(28, 25, 23, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.065);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: #d6dae4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  transition:
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-pill:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.115);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #eef0f5;
+}
+
+.glass-pill:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.glass-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:global(html.light) .glass-pill {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(28, 25, 23, 0.1);
+  color: #292524;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 3px 10px -4px rgba(28, 25, 23, 0.08);
+}
+
+:global(html.light) .glass-pill:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(28, 25, 23, 0.18);
+  color: #1c1917;
+}
+
+.glass-pill-active {
+  background: #e5b869;
+  border: 1px solid rgba(255, 240, 200, 0.38);
+  color: #0a0c10;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    0 8px 20px -10px rgba(229, 184, 105, 0.52);
+}
+
+:global(html.light) .glass-pill-active {
+  background: #1c1917;
+  border-color: rgba(28, 25, 23, 0.92);
+  color: #faf8f4;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 8px 18px -10px rgba(28, 25, 23, 0.42);
+}
+
+.glass-subpill {
+  color: #9aa1b2;
+}
+
+.glass-subpill:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #eef0f5;
+}
+
+:global(html.light) .glass-subpill {
+  color: #57534e;
+}
+
+:global(html.light) .glass-subpill:hover {
+  background: rgba(255, 255, 255, 0.65);
+  color: #1c1917;
+}
+
+.glass-subpill-active {
+  background: rgba(229, 184, 105, 0.18);
+  color: #f3d396;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.22);
+}
+
+:global(html.light) .glass-subpill-active {
+  background: #1c1917;
+  color: #faf8f4;
+  box-shadow: 0 3px 10px -4px rgba(28, 25, 23, 0.35);
+}
+
+.glass-select {
+  background: rgba(255, 255, 255, 0.065);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: #eef0f5;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+
+.glass-select:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.glass-select:focus {
+  outline: none;
+  border-color: rgba(229, 184, 105, 0.62);
+  box-shadow: 0 0 0 3px rgba(229, 184, 105, 0.16);
+}
+
+.glass-select option {
+  background-color: #141821;
+  color: #eef0f5;
+}
+
+:global(html.light) .glass-select {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(28, 25, 23, 0.11);
+  color: #1c1917;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 2px 8px -4px rgba(28, 25, 23, 0.08);
+}
+
+:global(html.light) .glass-select:hover {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(28, 25, 23, 0.2);
+}
+
+:global(html.light) .glass-select:focus {
+  border-color: rgba(200, 147, 58, 0.72);
+  box-shadow: 0 0 0 3px rgba(200, 147, 58, 0.18);
+}
+
+:global(html.light) .glass-select option {
+  background-color: #ffffff;
+  color: #1c1917;
+}
+</style>

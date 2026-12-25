@@ -9,18 +9,26 @@ public struct SettingsTVView: View {
 
     public init() {}
 
+    private var ambientBackdropURL: URL? {
+        guard let ctx = store.authContext, let hero = store.heroItem else { return nil }
+        return store.client.backdropURL(ctx: ctx, item: hero, maxWidth: 1280)
+    }
+
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 44) {
-                headerBar
-                linesManagementSection
-                playbackPreferencesSection
-                accountProfilesSection
+        ZStack {
+            CinemaAmbientBackdropView(imageURL: ambientBackdropURL, intensity: 0.40)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 44) {
+                    headerBar
+                    linesManagementSection
+                    playbackPreferencesSection
+                    accountProfilesSection
+                }
+                .padding(.horizontal, 76)
+                .padding(.vertical, 48)
             }
-            .padding(.horizontal, 76)
-            .padding(.vertical, 48)
         }
-        .background(Color.obsidianBg.ignoresSafeArea())
         .sheet(isPresented: $showAddLineSheet) {
             addLineSheetContent
         }
@@ -33,14 +41,22 @@ public struct SettingsTVView: View {
 
     private var headerBar: some View {
         HStack(alignment: .center, spacing: 24) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text("观影线路与设置")
                     .font(.system(size: 46, weight: .bold))
                     .foregroundColor(Color.textPrimary)
                 if let profile = store.activeProfile, let line = store.activeLine {
-                    Text("当前影库：\(profile.name) · 正在使用「\(line.name)」")
-                        .font(.system(size: 24))
-                        .foregroundColor(Color.champagneSoft)
+                    HStack(spacing: 10) {
+                        Circle()
+                            .fill(Color.champagneGold)
+                            .frame(width: 9, height: 9)
+                        Text("当前影库：\(profile.name) · 正在使用「\(line.name)」")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundColor(Color.champagneSoft)
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 8)
+                    .cinemaGlassPill(.ultraThin, tint: Color.obsidianBg.opacity(0.28), isHighlighted: true)
                 }
             }
             Spacer()
@@ -109,9 +125,8 @@ public struct SettingsTVView: View {
                                             .font(.system(size: 20, weight: .semibold))
                                             .foregroundColor(latency.ok ? Color.green : Color.red.opacity(0.9))
                                             .padding(.horizontal, 14)
-                                            .padding(.vertical, 5)
-                                            .background(Color.white.opacity(0.08))
-                                            .clipShape(Capsule())
+                                            .padding(.vertical, 6)
+                                            .cinemaGlassPill(.ultraThin, tint: Color.obsidianBg.opacity(0.30))
                                     }
                                 }
 
@@ -143,13 +158,11 @@ public struct SettingsTVView: View {
                             }
                         }
                         .padding(28)
-                        .background(
-                            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .fill(isActive ? Color.champagneGold.opacity(0.1) : Color.obsidianSurface)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .stroke(isActive ? Color.champagneGold.opacity(0.6) : Color.white.opacity(0.1), lineWidth: 2)
+                        .cinemaGlassSurface(
+                            .thin,
+                            cornerRadius: 24,
+                            tint: isActive ? Color.champagneGold.opacity(0.11) : Color.obsidianBg.opacity(0.28),
+                            isHighlighted: isActive
                         )
                     }
                 }
@@ -190,7 +203,12 @@ public struct SettingsTVView: View {
                         }
                         .padding(26)
                         .frame(maxWidth: .infinity, minHeight: 145, alignment: .topLeading)
-                        .background(isSelected ? Color.champagneGold.opacity(0.12) : Color.obsidianSurface)
+                        .background(
+                            ZStack {
+                                Rectangle().fill(.thinMaterial)
+                                isSelected ? Color.champagneGold.opacity(0.14) : Color.obsidianBg.opacity(0.30)
+                            }
+                        )
                     }
                     .buttonStyle(CinemaCardButtonStyle(cornerRadius: 22))
                 }
@@ -243,12 +261,7 @@ public struct SettingsTVView: View {
                 }
             }
             .padding(28)
-            .background(Color.obsidianSurface)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .stroke(Color.white.opacity(0.1), lineWidth: 1.5)
-            )
+            .cinemaGlassSurface(.regular, cornerRadius: 24, tint: Color.obsidianBg.opacity(0.28))
         }
     }
 
@@ -256,7 +269,7 @@ public struct SettingsTVView: View {
 
     private var addLineSheetContent: some View {
         ZStack {
-            Color.obsidianBg.ignoresSafeArea()
+            CinemaAmbientBackdropView(imageURL: ambientBackdropURL, intensity: 0.38)
             VStack(alignment: .leading, spacing: 30) {
                 Text("新增观影线路")
                     .font(.system(size: 40, weight: .bold))
@@ -300,9 +313,9 @@ public struct SettingsTVView: View {
                     .buttonStyle(CinemaGhostButtonStyle())
                 }
                 .padding(.top, 12)
-
-                Spacer()
             }
+            .padding(54)
+            .cinemaGlassSurface(.regular, cornerRadius: 28, tint: Color.obsidianBg.opacity(0.32))
             .padding(72)
         }
     }

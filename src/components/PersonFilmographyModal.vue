@@ -181,19 +181,19 @@ onBeforeUnmount(() => {
       role="dialog"
       aria-modal="true"
       data-tv-trap
-      class="fixed inset-0 z-[85] flex items-center justify-center bg-black/72 p-4 backdrop-blur-md"
+      class="glass-modal-backdrop fixed inset-0 z-[85] flex items-center justify-center p-4 backdrop-blur-lg"
       @click.self="emit('close')"
     >
       <div
-        class="modal-surface flex max-h-[86dvh] w-full max-w-4xl flex-col overflow-hidden rounded-[24px] shadow-cinema sm:rounded-[28px]"
+        class="modal-surface glass-modal flex max-h-[86dvh] w-full max-w-4xl flex-col overflow-hidden rounded-[28px]"
       >
         <!-- Header -->
         <div
-          class="flex items-center justify-between gap-4 border-b border-white/[0.06] px-6 py-4"
+          class="flex items-center justify-between gap-4 border-b border-white/[0.08] px-6 py-4 sm:px-7 sm:py-5"
         >
           <div class="flex min-w-0 items-center gap-3.5">
             <div
-              class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/[0.1] bg-[#171B24]"
+              class="glass-avatar-ring flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full"
             >
               <img
                 v-if="avatarUrl && !avatarBroken"
@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
                 </h3>
                 <span
                   v-if="!loading && !errorText"
-                  class="rounded-[6px] bg-[#E5B869]/15 px-2 py-0.5 text-[11px] font-medium text-[#E5B869] tabular-nums"
+                  class="rounded-full bg-[#E5B869]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#E5B869] tabular-nums"
                 >
                   影库收录 {{ works.length }} 部
                 </span>
@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
             data-tv-close
             aria-label="关闭"
             title="关闭"
-            class="shrink-0 rounded-[10px] p-2 text-[#8C93A4] transition-colors hover:bg-white/[0.08] hover:text-[#EEF0F5]"
+            class="glass-close-circle flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
             @click="emit('close')"
           >
             <X class="h-4 w-4" />
@@ -240,11 +240,11 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Body -->
-        <div class="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+        <div class="flex-1 space-y-5 overflow-y-auto px-6 py-5 sm:px-7 sm:py-6">
           <!-- Brief Bio when available -->
           <p
             v-if="!loading && personBio"
-            class="line-clamp-3 rounded-[12px] border border-white/[0.06] bg-[#12151C] px-4 py-3 text-xs leading-relaxed text-[#A0A7B7]"
+            class="glass-well line-clamp-3 rounded-[18px] px-4 py-3.5 text-xs leading-relaxed text-[#A0A7B7]"
           >
             {{ personBio }}
           </p>
@@ -257,19 +257,19 @@ onBeforeUnmount(() => {
             <div
               v-for="n in 10"
               :key="n"
-              class="skeleton-block aspect-[2/3] rounded-[12px] bg-[#12151C]"
+              class="skeleton-block aspect-[2/3] rounded-[16px] border border-white/[0.06] bg-white/[0.05]"
             />
           </div>
 
           <!-- Error -->
           <div
             v-else-if="errorText"
-            class="cinema-row flex flex-col items-center justify-center gap-3 rounded-[14px] p-10 text-center"
+            class="glass-well flex flex-col items-center justify-center gap-3 rounded-[20px] p-10 text-center"
           >
             <p class="text-sm text-[#F28488]">{{ errorText }}</p>
             <button
               type="button"
-              class="ghost-btn inline-flex items-center gap-1.5 rounded-[10px] px-4 py-2 text-xs"
+              class="glass-pill inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-medium"
               @click="loadFilmography"
             >
               <RefreshCw class="h-3.5 w-3.5" />
@@ -292,7 +292,7 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Empty State -->
-          <div v-else class="cinema-row rounded-[14px] p-12 text-center">
+          <div v-else class="glass-well rounded-[20px] p-12 text-center">
             <Film class="mx-auto h-9 w-9 text-[#6F7687]" :stroke-width="1.5" />
             <p class="mt-3 text-sm font-medium text-[#EEF0F5]">
               当前影库暂未收录「{{ person.Name }}」的影片
@@ -304,3 +304,98 @@ onBeforeUnmount(() => {
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.glass-modal-backdrop {
+  background: rgba(6, 8, 12, 0.64);
+}
+
+:global(html.light) .glass-modal-backdrop {
+  background: rgba(28, 25, 23, 0.34);
+}
+
+.glass-modal {
+  background: rgba(16, 20, 30, 0.78);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 32px 84px -20px rgba(0, 0, 0, 0.8);
+}
+
+:global(html.light) .glass-modal {
+  background: rgba(255, 254, 250, 0.82);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border-color: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 28px 72px -18px rgba(28, 25, 23, 0.24),
+    0 2px 8px rgba(28, 25, 23, 0.06);
+}
+
+.glass-well {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+:global(html.light) .glass-well {
+  background: rgba(255, 255, 255, 0.56);
+  border-color: rgba(28, 25, 23, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+.glass-avatar-ring {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+:global(html.light) .glass-avatar-ring {
+  background: rgba(28, 25, 23, 0.05);
+  border-color: rgba(28, 25, 23, 0.1);
+}
+
+.glass-close-circle,
+.glass-pill {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #b6bccb;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 120ms ease;
+}
+
+.glass-close-circle:hover,
+.glass-pill:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #eef0f5;
+}
+
+.glass-close-circle:active,
+.glass-pill:active {
+  transform: scale(0.96);
+}
+
+:global(html.light) .glass-close-circle,
+:global(html.light) .glass-pill {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(28, 25, 23, 0.1);
+  color: #44403c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 2px 8px -3px rgba(28, 25, 23, 0.08);
+}
+
+:global(html.light) .glass-close-circle:hover,
+:global(html.light) .glass-pill:hover {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(28, 25, 23, 0.18);
+  color: #1c1917;
+}
+</style>

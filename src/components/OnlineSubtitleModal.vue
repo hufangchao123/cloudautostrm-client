@@ -315,27 +315,36 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <div
       v-if="open"
-      class="fixed inset-0 z-[94] flex items-center justify-center bg-black/72 p-4 backdrop-blur-md"
+      role="dialog"
+      aria-modal="true"
+      class="glass-modal-backdrop fixed inset-0 z-[94] flex items-center justify-center p-4 backdrop-blur-lg"
       @click.self="handleClose"
     >
       <div
-        class="modal-surface flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[24px] shadow-cinema sm:rounded-[28px]"
+        class="modal-surface glass-modal flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[28px]"
         @keydown.stop
       >
         <!-- Header -->
-        <div class="flex items-start justify-between gap-3 border-b border-white/[0.06] px-6 py-4">
-          <div class="min-w-0">
-            <h3 class="flex items-center gap-2 text-[15px] font-semibold text-[#EEF0F5]">
-              <Subtitles class="h-4 w-4 shrink-0 text-[#E5B869]" />
-              <span>在线搜索字幕</span>
-            </h3>
-            <p class="mt-0.5 truncate text-xs text-[#8C93A4]">
-              {{ itemTitle || '当前影片' }} · 下载后将自动保存到影库并供所有设备共用
-            </p>
+        <div
+          class="flex items-center justify-between gap-3 border-b border-white/[0.08] px-6 py-4 sm:px-7 sm:py-5"
+        >
+          <div class="flex min-w-0 items-center gap-3">
+            <div
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] border border-[#E5B869]/30 bg-[#E5B869]/15 text-[#E5B869]"
+            >
+              <Subtitles class="h-4 w-4" />
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-[15px] font-semibold text-[#EEF0F5]">在线搜索字幕</h3>
+              <p class="mt-0.5 truncate text-xs text-[#8C93A4]">
+                {{ itemTitle || '当前影片' }} · 下载后将自动保存到影库并供所有设备共用
+              </p>
+            </div>
           </div>
+
           <button
             type="button"
-            class="shrink-0 rounded-[9px] p-1.5 text-[#8C93A4] transition-colors hover:bg-white/[0.08] hover:text-[#EEF0F5]"
+            class="glass-close-circle flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
             aria-label="关闭窗口"
             @click="handleClose"
           >
@@ -344,19 +353,17 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Language Selector & Toolbar -->
-        <div class="space-y-3 border-b border-white/[0.06] px-6 py-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5">
+        <div class="space-y-3 border-b border-white/[0.08] px-6 py-4 sm:px-7">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div
+              class="no-scrollbar -mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+            >
               <button
                 v-for="lang in LANGUAGE_OPTIONS"
                 :key="lang.id"
                 type="button"
-                class="rounded-[9px] px-3 py-1.5 text-xs font-medium transition-colors"
-                :class="
-                  selectedLangId === lang.id
-                    ? 'bg-[#E5B869] text-[#0A0C10]'
-                    : 'border border-white/[0.07] bg-[#12151C] text-[#A0A7B7] hover:border-white/[0.14] hover:text-[#EEF0F5]'
-                "
+                class="shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150"
+                :class="selectedLangId === lang.id ? 'glass-pill-active font-semibold' : 'glass-pill'"
                 @click="handleSelectLanguage(lang.id)"
               >
                 {{ lang.label }}
@@ -365,7 +372,7 @@ onBeforeUnmount(() => {
 
             <button
               type="button"
-              class="ghost-btn flex items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-xs"
+              class="glass-pill flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
               :disabled="searching"
               @click="searchRemoteSubtitles"
             >
@@ -376,12 +383,14 @@ onBeforeUnmount(() => {
 
           <!-- Local filter bar when there are results -->
           <div v-if="results.length > 0" class="relative">
-            <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6F7687]" />
+            <Search
+              class="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7E8597]"
+            />
             <input
               v-model="keywordFilter"
               type="text"
               placeholder="按字幕名称、来源或格式快速筛选（例如：双语、特效、ass）"
-              class="cinema-input w-full rounded-[10px] py-2 pl-9 pr-3 text-xs"
+              class="glass-input w-full rounded-full py-2 pl-9 pr-4 text-xs"
             />
           </div>
 
@@ -395,7 +404,7 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Body -->
-        <div class="flex-1 overflow-y-auto px-6 py-4">
+        <div class="flex-1 overflow-y-auto px-6 py-5 sm:px-7">
           <!-- Loading Skeletons -->
           <div v-if="searching" class="space-y-3">
             <div class="flex items-center gap-2 text-xs text-[#8C93A4]">
@@ -405,21 +414,21 @@ onBeforeUnmount(() => {
             <div
               v-for="n in 4"
               :key="n"
-              class="skeleton-block h-[76px] rounded-[14px] bg-[#12151C]"
+              class="skeleton-block h-[76px] rounded-[18px] border border-white/[0.06] bg-white/[0.05]"
             />
           </div>
 
           <!-- Network / Permission Error -->
           <div
             v-else-if="searchError"
-            class="rounded-[14px] border border-[#E5484D]/25 bg-[#12151C] p-6 text-center"
+            class="glass-well rounded-[20px] border-[#E5484D]/30 p-6 text-center"
           >
             <AlertCircle class="mx-auto h-8 w-8 text-[#F28488]" :stroke-width="1.6" />
             <p class="mt-2.5 text-sm font-medium text-[#EEF0F5]">暂时无法获取在线字幕</p>
             <p class="mt-1 text-xs leading-relaxed text-[#8C93A4]">{{ searchError }}</p>
             <button
               type="button"
-              class="gold-btn mt-4 inline-flex items-center gap-1.5 rounded-[10px] px-4 py-2 text-xs"
+              class="gold-btn mt-4 inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold"
               @click="searchRemoteSubtitles"
             >
               <RefreshCw class="h-3.5 w-3.5" />
@@ -430,11 +439,11 @@ onBeforeUnmount(() => {
           <!-- Empty / No Remote Subtitle Plugin Configured -->
           <div
             v-else-if="noPluginHint || (hasSearched && results.length === 0)"
-            class="space-y-4 rounded-[16px] border border-white/[0.06] bg-[#12151C] p-5"
+            class="glass-well space-y-4 rounded-[22px] p-5"
           >
             <div class="flex items-start gap-3">
               <div
-                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#E5B869]/15 text-[#E5B869]"
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#E5B869]/15 text-[#E5B869]"
               >
                 <Subtitles class="h-5 w-5" />
               </div>
@@ -449,7 +458,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div class="rounded-[12px] border border-white/[0.06] bg-[#0F1218] p-3.5">
+              <div class="glass-subcard rounded-[16px] p-3.5">
                 <p class="text-xs font-semibold text-[#EEF0F5]">方式一：在 Emby 后台启用字幕插件</p>
                 <p class="mt-1.5 text-[11.5px] leading-relaxed text-[#8C93A4]">
                   打开 Emby 控制台 → 插件目录，搜索安装并启用 <span class="text-[#EEF0F5]">OpenSubtitles</span> 或
@@ -457,7 +466,7 @@ onBeforeUnmount(() => {
                 </p>
               </div>
 
-              <div class="rounded-[12px] border border-white/[0.06] bg-[#0F1218] p-3.5">
+              <div class="glass-subcard rounded-[16px] p-3.5">
                 <p class="text-xs font-semibold text-[#EEF0F5]">方式二：直接在播放器挂载本地字幕</p>
                 <p class="mt-1.5 text-[11.5px] leading-relaxed text-[#8C93A4]">
                   如果设备里已下载好 <span class="text-[#EEF0F5]">.srt</span> 或
@@ -470,12 +479,12 @@ onBeforeUnmount(() => {
           <!-- Filter yielded 0 items -->
           <div
             v-else-if="filteredResults.length === 0"
-            class="rounded-[14px] border border-white/[0.06] bg-[#12151C] p-6 text-center"
+            class="glass-well rounded-[20px] p-7 text-center"
           >
             <p class="text-sm font-medium text-[#EEF0F5]">没有匹配“{{ keywordFilter }}”的字幕</p>
             <button
               type="button"
-              class="ghost-btn mt-3 rounded-[9px] px-3.5 py-1.5 text-xs"
+              class="glass-pill mt-3.5 rounded-full px-4 py-1.5 text-xs font-medium"
               @click="keywordFilter = ''"
             >
               清空筛选条件
@@ -483,7 +492,7 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Subtitle Results List -->
-          <div v-else class="space-y-2.5">
+          <div v-else class="space-y-3">
             <div class="flex items-center justify-between text-xs text-[#7E8597] tabular-nums">
               <span>共找到 {{ filteredResults.length }} 条候选字幕（精准匹配已优先置顶）</span>
             </div>
@@ -491,13 +500,13 @@ onBeforeUnmount(() => {
             <div
               v-for="sub in filteredResults"
               :key="sub.id"
-              class="flex flex-col gap-3 rounded-[14px] border p-4 transition-colors sm:flex-row sm:items-center sm:justify-between"
+              class="glass-well flex flex-col gap-3 rounded-[18px] p-4 transition-all duration-150 sm:flex-row sm:items-center sm:justify-between"
               :class="
                 downloadedMap[sub.id]
-                  ? 'border-[#4CC38A]/35 bg-[#12151C]'
+                  ? 'glass-well-success'
                   : sub.isHashMatch
-                    ? 'border-[#E5B869]/30 bg-[#181C26]'
-                    : 'border-white/[0.06] bg-[#12151C] hover:border-white/[0.14]'
+                    ? 'glass-well-highlight'
+                    : ''
               "
             >
               <div class="min-w-0 flex-1 space-y-1.5">
@@ -507,11 +516,11 @@ onBeforeUnmount(() => {
 
                 <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
                   <span
-                    class="rounded-[6px] px-2 py-0.5 font-semibold uppercase"
+                    class="rounded-full px-2.5 py-0.5 font-semibold uppercase"
                     :class="
                       sub.format === '.ass' || sub.format === '.ssa'
                         ? 'bg-[#E5B869]/15 text-[#E5B869]'
-                        : 'bg-white/[0.06] text-[#D6DAE4]'
+                        : 'bg-white/[0.07] text-[#D6DAE4]'
                     "
                   >
                     {{ sub.format }}
@@ -519,7 +528,7 @@ onBeforeUnmount(() => {
 
                   <span
                     v-if="sub.isHashMatch"
-                    class="inline-flex items-center gap-1 rounded-[6px] bg-[#4CC38A]/12 px-2 py-0.5 font-medium text-[#4CC38A]"
+                    class="inline-flex items-center gap-1 rounded-full bg-[#4CC38A]/12 px-2.5 py-0.5 font-medium text-[#4CC38A]"
                   >
                     <Sparkles class="h-3 w-3" />
                     精准匹配
@@ -527,12 +536,12 @@ onBeforeUnmount(() => {
 
                   <span
                     v-if="sub.isBilingual"
-                    class="rounded-[6px] bg-[#E5B869]/15 px-2 py-0.5 font-medium text-[#F3D396]"
+                    class="rounded-full bg-[#E5B869]/15 px-2.5 py-0.5 font-medium text-[#F3D396]"
                   >
                     中英双语
                   </span>
 
-                  <span class="rounded-[6px] border border-white/[0.07] px-2 py-0.5 text-[#A0A7B7]">
+                  <span class="rounded-full border border-white/[0.09] px-2.5 py-0.5 text-[#A0A7B7]">
                     来源：{{ sub.providerName }}
                   </span>
 
@@ -556,10 +565,10 @@ onBeforeUnmount(() => {
               <div class="shrink-0">
                 <button
                   type="button"
-                  class="flex h-9 w-full items-center justify-center gap-1.5 rounded-[10px] px-3.5 text-xs font-medium transition-colors sm:w-auto"
+                  class="flex h-9 w-full items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-all duration-150 sm:w-auto"
                   :class="
                     downloadedMap[sub.id]
-                      ? 'border border-[#4CC38A]/40 bg-[#4CC38A]/12 text-[#4CC38A]'
+                      ? 'border border-[#4CC38A]/40 bg-[#4CC38A]/14 text-[#4CC38A]'
                       : 'gold-btn'
                   "
                   :disabled="Boolean(downloadingId) || Boolean(downloadedMap[sub.id])"
@@ -595,3 +604,180 @@ onBeforeUnmount(() => {
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.glass-modal-backdrop {
+  background: rgba(6, 8, 12, 0.64);
+}
+
+:global(html.light) .glass-modal-backdrop {
+  background: rgba(28, 25, 23, 0.34);
+}
+
+.glass-modal {
+  background: rgba(16, 20, 30, 0.78);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 32px 84px -20px rgba(0, 0, 0, 0.8);
+}
+
+:global(html.light) .glass-modal {
+  background: rgba(255, 254, 250, 0.82);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border-color: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 28px 72px -18px rgba(28, 25, 23, 0.24),
+    0 2px 8px rgba(28, 25, 23, 0.06);
+}
+
+.glass-well {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.glass-well-highlight {
+  background: rgba(229, 184, 105, 0.085);
+  border-color: rgba(229, 184, 105, 0.34);
+}
+
+.glass-well-success {
+  background: rgba(76, 195, 138, 0.08);
+  border-color: rgba(76, 195, 138, 0.36);
+}
+
+:global(html.light) .glass-well {
+  background: rgba(255, 255, 255, 0.6);
+  border-color: rgba(28, 25, 23, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 4px 14px -8px rgba(28, 25, 23, 0.08);
+}
+
+:global(html.light) .glass-well-highlight {
+  background: rgba(255, 250, 238, 0.86);
+  border-color: rgba(184, 132, 50, 0.42);
+}
+
+:global(html.light) .glass-well-success {
+  background: rgba(240, 253, 245, 0.82);
+  border-color: rgba(22, 163, 74, 0.36);
+}
+
+.glass-subcard {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+:global(html.light) .glass-subcard {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(28, 25, 23, 0.08);
+}
+
+.glass-input {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: #eef0f5;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+
+.glass-input::placeholder {
+  color: #7a8296;
+}
+
+.glass-input:focus {
+  outline: none;
+  border-color: rgba(229, 184, 105, 0.62);
+  box-shadow: 0 0 0 3px rgba(229, 184, 105, 0.15);
+}
+
+:global(html.light) .glass-input {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(28, 25, 23, 0.12);
+  color: #1c1917;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+:global(html.light) .glass-input::placeholder {
+  color: #9c958d;
+}
+
+:global(html.light) .glass-input:focus {
+  border-color: rgba(200, 147, 58, 0.72);
+  box-shadow: 0 0 0 3px rgba(200, 147, 58, 0.18);
+}
+
+.glass-close-circle,
+.glass-pill {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #d6dae4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 120ms ease;
+}
+
+.glass-close-circle:hover:not(:disabled),
+.glass-pill:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #eef0f5;
+}
+
+.glass-close-circle:active:not(:disabled),
+.glass-pill:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.glass-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:global(html.light) .glass-close-circle,
+:global(html.light) .glass-pill {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(28, 25, 23, 0.1);
+  color: #292524;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 2px 8px -3px rgba(28, 25, 23, 0.08);
+}
+
+:global(html.light) .glass-close-circle:hover:not(:disabled),
+:global(html.light) .glass-pill:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(28, 25, 23, 0.18);
+  color: #1c1917;
+}
+
+.glass-pill-active {
+  background: #e5b869;
+  border: 1px solid rgba(255, 240, 200, 0.38);
+  color: #0a0c10;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    0 8px 20px -10px rgba(229, 184, 105, 0.52);
+}
+
+:global(html.light) .glass-pill-active {
+  background: #1c1917;
+  border-color: rgba(28, 25, 23, 0.92);
+  color: #faf8f4;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 8px 18px -10px rgba(28, 25, 23, 0.42);
+}
+</style>

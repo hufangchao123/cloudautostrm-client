@@ -2,7 +2,7 @@ import { getDeviceIdentity, platformRequest } from '@/services/platform';
 import type { EmbyItem, EmbyMediaSource, PlaybackResolution } from '@/types/media';
 
 const CLIENT_NAME = 'CloudAutoStrm';
-const CLIENT_VERSION = '0.3.1';
+const CLIENT_VERSION = '0.4.0';
 
 export function normalizeBaseUrl(raw: string): string {
   const trimmed = raw.trim().replace(/\/+$/, '');

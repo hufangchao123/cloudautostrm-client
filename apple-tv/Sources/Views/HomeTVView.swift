@@ -11,49 +11,57 @@ public struct HomeTVView: View {
 
     public init() {}
 
+    private var heroBackdropURL: URL? {
+        guard let ctx = store.authContext, let hero = store.heroItem else { return nil }
+        return store.client.backdropURL(ctx: ctx, item: hero, maxWidth: 1280)
+    }
+
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 46) {
-                if let hero = store.heroItem {
-                    heroBanner(item: hero)
-                } else if store.isLoadingHome {
-                    loadingPlaceholder
-                } else if let error = store.homeError {
-                    errorStateView(message: error)
-                } else {
-                    emptyLibraryView
-                }
+        ZStack {
+            CinemaAmbientBackdropView(imageURL: heroBackdropURL, intensity: 0.44)
 
-                if !store.resumeItems.isEmpty {
-                    continueWatchingShelf
-                }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 46) {
+                    if let hero = store.heroItem {
+                        heroBanner(item: hero)
+                    } else if store.isLoadingHome {
+                        loadingPlaceholder
+                    } else if let error = store.homeError {
+                        errorStateView(message: error)
+                    } else {
+                        emptyLibraryView
+                    }
 
-                if !store.latestItems.isEmpty {
-                    posterShelf(title: "最新入库", subtitle: "影库刚刚收录的新片与剧集", items: store.latestItems)
-                }
+                    if !store.resumeItems.isEmpty {
+                        continueWatchingShelf
+                    }
 
-                if !store.topRatedItems.isEmpty {
-                    posterShelf(title: "高分精选", subtitle: "口碑出众的必看佳作", items: store.topRatedItems)
-                }
+                    if !store.latestItems.isEmpty {
+                        posterShelf(title: "最新入库", subtitle: "影库刚刚收录的新片与剧集", items: store.latestItems)
+                    }
 
-                if !store.views.isEmpty {
-                    libraryShortcutsShelf
-                }
+                    if !store.topRatedItems.isEmpty {
+                        posterShelf(title: "高分精选", subtitle: "口碑出众的必看佳作", items: store.topRatedItems)
+                    }
 
-                ForEach(store.views.prefix(4)) { view in
-                    if let shelfItems = store.libraryShelves[view.id], !shelfItems.isEmpty {
-                        posterShelf(
-                            title: view.name,
-                            subtitle: "按确定键查看详情，或进入完整分类浏览",
-                            items: shelfItems,
-                            libraryRoute: .library(id: view.id, name: view.name)
-                        )
+                    if !store.views.isEmpty {
+                        libraryShortcutsShelf
+                    }
+
+                    ForEach(store.views.prefix(4)) { view in
+                        if let shelfItems = store.libraryShelves[view.id], !shelfItems.isEmpty {
+                            posterShelf(
+                                title: view.name,
+                                subtitle: "按确定键查看详情，或进入完整分类浏览",
+                                items: shelfItems,
+                                libraryRoute: .library(id: view.id, name: view.name)
+                            )
+                        }
                     }
                 }
+                .padding(.bottom, 80)
             }
-            .padding(.bottom, 80)
         }
-        .background(Color.obsidianBg.ignoresSafeArea())
         .navigationDestination(for: TVRoute.self) { route in
             switch route {
             case .detail(let itemId):
@@ -92,12 +100,12 @@ public struct HomeTVView: View {
                 }
             }
 
-            // Cinema atmospheric gradients
+            // Cinema atmospheric gradients (balanced so artwork colors feed into frosted glass)
             LinearGradient(
                 colors: [
-                    Color.obsidianBg.opacity(0.95),
-                    Color.obsidianBg.opacity(0.55),
-                    Color.obsidianBg.opacity(0.15),
+                    Color.obsidianBg.opacity(0.84),
+                    Color.obsidianBg.opacity(0.42),
+                    Color.obsidianBg.opacity(0.10),
                 ],
                 startPoint: .leading,
                 endPoint: .trailing
@@ -105,114 +113,138 @@ public struct HomeTVView: View {
 
             LinearGradient(
                 colors: [
-                    Color.obsidianBg,
-                    Color.obsidianBg.opacity(0.55),
+                    Color.obsidianBg.opacity(0.96),
+                    Color.obsidianBg.opacity(0.42),
                     Color.clear,
                 ],
                 startPoint: .bottom,
                 endPoint: .top
             )
 
-            VStack(alignment: .leading, spacing: 20) {
-                HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 22) {
+                // Top Navigation / Line Status Glass Pills
+                HStack(spacing: 14) {
                     if let line = store.activeLine {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 10) {
                             Circle()
                                 .fill(Color.champagneGold)
                                 .frame(width: 10, height: 10)
                             Text("当前线路：\(line.name)")
                                 .font(.system(size: 20, weight: .semibold))
                                 .foregroundColor(Color.champagneSoft)
+                            if let latency = store.latencies[line.id], latency.ok, let ms = latency.ms {
+                                Text("· \(ms)ms")
+                                    .font(.system(size: 18, weight: .semibold).monospacedDigit())
+                                    .foregroundColor(Color.textSecondary)
+                            }
                         }
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 8)
-                        .background(Color.black.opacity(0.55))
-                        .clipShape(Capsule())
-                        .overlay(Capsule().stroke(Color.champagneGold.opacity(0.45), lineWidth: 1.5))
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+                        .cinemaGlassPill(
+                            .ultraThin,
+                            tint: Color.obsidianBg.opacity(0.28),
+                            isHighlighted: true
+                        )
                     }
 
                     if item.progressPercent > 0 {
                         Text("已观看 \(Int(item.progressPercent))%")
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundColor(Color.textPrimary)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                            .background(Color.white.opacity(0.14))
-                            .clipShape(Capsule())
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 10)
+                            .cinemaGlassPill(.ultraThin, tint: Color.obsidianBg.opacity(0.28))
                     }
-                }
 
-                Text(item.displayTitle)
-                    .font(.system(size: 56, weight: .bold))
-                    .foregroundColor(Color.white)
-                    .lineLimit(2)
-                    .shadow(color: Color.black.opacity(0.65), radius: 12, y: 4)
-
-                HStack(spacing: 22) {
                     if let rating = item.formattedRating {
                         HStack(spacing: 6) {
                             Image(systemName: "star.fill")
                                 .foregroundColor(Color.champagneGold)
                             Text(rating)
                                 .fontWeight(.bold)
+                                .foregroundColor(Color.white)
                         }
-                    }
-                    if let year = item.productionYear {
-                        Text("\(year)")
-                    }
-                    if !item.formattedRuntime.isEmpty {
-                        Text(item.formattedRuntime)
-                    }
-                    if let genres = item.genres, !genres.isEmpty {
-                        Text(genres.prefix(3).joined(separator: " / "))
+                        .font(.system(size: 20))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .cinemaGlassPill(.ultraThin, tint: Color.obsidianBg.opacity(0.28))
                     }
                 }
-                .font(.system(size: 24, weight: .medium))
-                .foregroundColor(Color.textSecondary)
 
-                if let overview = item.overview, !overview.isEmpty {
-                    Text(overview)
-                        .font(.system(size: 24))
-                        .foregroundColor(Color.textPrimary.opacity(0.88))
-                        .lineLimit(3)
-                        .frame(maxWidth: 920, alignment: .leading)
+                // Floating Frosted Hero Info Panel
+                VStack(alignment: .leading, spacing: 18) {
+                    Text(item.displayTitle)
+                        .font(.system(size: 54, weight: .bold))
+                        .foregroundColor(Color.white)
+                        .lineLimit(2)
+                        .shadow(color: Color.black.opacity(0.45), radius: 10, y: 3)
+
+                    HStack(spacing: 20) {
+                        if let year = item.productionYear {
+                            Text("\(year)")
+                        }
+                        if !item.formattedRuntime.isEmpty {
+                            Text(item.formattedRuntime)
+                        }
+                        if let genres = item.genres, !genres.isEmpty {
+                            Text(genres.prefix(3).joined(separator: " / "))
+                        }
+                    }
+                    .font(.system(size: 23, weight: .medium))
+                    .foregroundColor(Color.textSecondary)
+
+                    if let overview = item.overview, !overview.isEmpty {
+                        Text(overview)
+                            .font(.system(size: 23))
+                            .foregroundColor(Color.textPrimary.opacity(0.92))
+                            .lineLimit(3)
+                            .frame(maxWidth: 920, alignment: .leading)
+                    }
+
+                    HStack(spacing: 22) {
+                        Button {
+                            Task { await store.startPlayback(item: item) }
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "play.fill")
+                                Text(item.formattedResumeTime != nil ? "继续播放" : "立即播放")
+                            }
+                        }
+                        .buttonStyle(CinemaPrimaryButtonStyle())
+
+                        NavigationLink(value: TVRoute.detail(item.isEpisode ? (item.seriesId ?? item.id) : item.id)) {
+                            HStack(spacing: 10) {
+                                Image(systemName: "info.circle")
+                                Text("查看详情")
+                            }
+                        }
+                        .buttonStyle(CinemaGhostButtonStyle())
+
+                        Button {
+                            showLineSwitcher = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "antenna.radiowaves.left.and.right")
+                                Text("切换线路")
+                            }
+                        }
+                        .buttonStyle(CinemaGhostButtonStyle())
+                    }
+                    .padding(.top, 8)
                 }
-
-                HStack(spacing: 22) {
-                    Button {
-                        Task { await store.startPlayback(item: item) }
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "play.fill")
-                            Text(item.formattedResumeTime != nil ? "继续播放" : "立即播放")
-                        }
-                    }
-                    .buttonStyle(CinemaPrimaryButtonStyle())
-
-                    NavigationLink(value: TVRoute.detail(item.isEpisode ? (item.seriesId ?? item.id) : item.id)) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "info.circle")
-                            Text("查看详情")
-                        }
-                    }
-                    .buttonStyle(CinemaGhostButtonStyle())
-
-                    Button {
-                        showLineSwitcher = true
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: "antenna.radiowaves.left.and.right")
-                            Text("切换线路")
-                        }
-                    }
-                    .buttonStyle(CinemaGhostButtonStyle())
-                }
-                .padding(.top, 8)
+                .frame(maxWidth: 1060, alignment: .leading)
+                .padding(.horizontal, 36)
+                .padding(.vertical, 32)
+                .cinemaGlassSurface(
+                    .ultraThin,
+                    cornerRadius: 28,
+                    tint: Color.obsidianBg.opacity(0.32)
+                )
             }
             .padding(.horizontal, 76)
-            .padding(.bottom, 54)
+            .padding(.bottom, 48)
         }
-        .frame(height: 640)
+        .frame(height: 690)
     }
 
     // MARK: - Continue Watching Shelf
@@ -294,7 +326,12 @@ public struct HomeTVView: View {
                             }
                             .padding(.horizontal, 34)
                             .padding(.vertical, 26)
-                            .background(Color.obsidianCard)
+                            .background(
+                                ZStack {
+                                    Rectangle().fill(.thinMaterial)
+                                    Color.obsidianBg.opacity(0.32)
+                                }
+                            )
                         }
                         .buttonStyle(CinemaCardButtonStyle(cornerRadius: 20))
                     }
@@ -337,6 +374,9 @@ public struct HomeTVView: View {
                 .font(.system(size: 28, weight: .medium))
                 .foregroundColor(Color.textSecondary)
         }
+        .padding(.horizontal, 56)
+        .padding(.vertical, 44)
+        .cinemaGlassSurface(.thin, cornerRadius: 28, tint: Color.obsidianBg.opacity(0.30))
         .frame(maxWidth: .infinity, minHeight: 540)
     }
 
@@ -365,6 +405,8 @@ public struct HomeTVView: View {
                 .buttonStyle(CinemaGhostButtonStyle())
             }
         }
+        .padding(52)
+        .cinemaGlassSurface(.thin, cornerRadius: 28, tint: Color.obsidianBg.opacity(0.34))
         .frame(maxWidth: .infinity, minHeight: 540)
         .padding(.horizontal, 76)
     }
@@ -382,6 +424,8 @@ public struct HomeTVView: View {
             }
             .buttonStyle(CinemaPrimaryButtonStyle())
         }
+        .padding(52)
+        .cinemaGlassSurface(.thin, cornerRadius: 28, tint: Color.obsidianBg.opacity(0.34))
         .frame(maxWidth: .infinity, minHeight: 540)
     }
 }
@@ -424,10 +468,9 @@ public struct TVPosterCardContent: View {
                             .font(.system(size: 17, weight: .bold))
                             .foregroundColor(Color.white)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color.black.opacity(0.72))
-                    .clipShape(Capsule())
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .cinemaGlassPill(.ultraThin, tint: Color.black.opacity(0.42))
                     .padding(12)
                 }
             }
@@ -456,7 +499,12 @@ public struct TVPosterCardContent: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
             .frame(width: 248, alignment: .leading)
-            .background(Color.obsidianCard)
+            .background(
+                ZStack {
+                    Rectangle().fill(.thinMaterial)
+                    Color.obsidianBg.opacity(0.42)
+                }
+            )
         }
         .frame(width: 248)
     }
@@ -547,7 +595,12 @@ public struct TVContinueCard: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, 14)
                 .frame(width: 440, alignment: .leading)
-                .background(Color.obsidianCard)
+                .background(
+                    ZStack {
+                        Rectangle().fill(.thinMaterial)
+                        Color.obsidianBg.opacity(0.42)
+                    }
+                )
             }
             .frame(width: 440)
         }
@@ -576,70 +629,83 @@ public struct LibraryGridTVView: View {
         self.libraryName = libraryName
     }
 
+    private var ambientBackdropURL: URL? {
+        guard let ctx = store.authContext,
+              let sourceItem = items.first ?? store.heroItem else { return nil }
+        return store.client.backdropURL(ctx: ctx, item: sourceItem, maxWidth: 1280)
+    }
+
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 32) {
-                HStack(alignment: .center, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(libraryName)
-                            .font(.system(size: 44, weight: .bold))
-                            .foregroundColor(Color.textPrimary)
-                        Text("共收录 \(totalCount) 部作品")
-                            .font(.system(size: 22))
-                            .foregroundColor(Color.textSecondary)
-                    }
+        ZStack {
+            CinemaAmbientBackdropView(imageURL: ambientBackdropURL, intensity: 0.36)
 
-                    Spacer()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    HStack(alignment: .center, spacing: 20) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(libraryName)
+                                .font(.system(size: 44, weight: .bold))
+                                .foregroundColor(Color.textPrimary)
+                            Text("共收录 \(totalCount) 部作品")
+                                .font(.system(size: 22))
+                                .foregroundColor(Color.textSecondary)
+                        }
 
-                    Button("最新入库") {
-                        sortBy = "DateCreated,SortName"
-                        Task { await loadItems(reset: true) }
-                    }
-                    .buttonStyle(CinemaGhostButtonStyle(isHighlighted: sortBy.hasPrefix("DateCreated")))
+                        Spacer()
 
-                    Button("高分优先") {
-                        sortBy = "CommunityRating,SortName"
-                        Task { await loadItems(reset: true) }
-                    }
-                    .buttonStyle(CinemaGhostButtonStyle(isHighlighted: sortBy.hasPrefix("CommunityRating")))
-
-                    Button("上映年份") {
-                        sortBy = "PremiereDate,SortName"
-                        Task { await loadItems(reset: true) }
-                    }
-                    .buttonStyle(CinemaGhostButtonStyle(isHighlighted: sortBy.hasPrefix("PremiereDate")))
-                }
-
-                if isLoading && items.isEmpty {
-                    ProgressView()
-                        .scaleEffect(1.5)
-                        .tint(Color.champagneGold)
-                        .frame(maxWidth: .infinity, minHeight: 400)
-                } else {
-                    LazyVGrid(columns: columns, spacing: 44) {
-                        ForEach(items) { item in
-                            NavigationLink(value: TVRoute.detail(item.id)) {
-                                TVPosterCardContent(item: item)
+                        HStack(spacing: 14) {
+                            Button("最新入库") {
+                                sortBy = "DateCreated,SortName"
+                                Task { await loadItems(reset: true) }
                             }
-                            .buttonStyle(CinemaCardButtonStyle(cornerRadius: 20))
+                            .buttonStyle(CinemaGhostButtonStyle(isHighlighted: sortBy.hasPrefix("DateCreated")))
+
+                            Button("高分优先") {
+                                sortBy = "CommunityRating,SortName"
+                                Task { await loadItems(reset: true) }
+                            }
+                            .buttonStyle(CinemaGhostButtonStyle(isHighlighted: sortBy.hasPrefix("CommunityRating")))
+
+                            Button("上映年份") {
+                                sortBy = "PremiereDate,SortName"
+                                Task { await loadItems(reset: true) }
+                            }
+                            .buttonStyle(CinemaGhostButtonStyle(isHighlighted: sortBy.hasPrefix("PremiereDate")))
                         }
+                        .padding(12)
+                        .cinemaGlassSurface(.ultraThin, cornerRadius: 22, tint: Color.obsidianBg.opacity(0.24))
                     }
 
-                    if items.count < totalCount {
-                        Button(isLoading ? "正在加载更多…" : "加载更多影片") {
-                            Task { await loadItems(reset: false) }
+                    if isLoading && items.isEmpty {
+                        ProgressView()
+                            .scaleEffect(1.5)
+                            .tint(Color.champagneGold)
+                            .frame(maxWidth: .infinity, minHeight: 400)
+                    } else {
+                        LazyVGrid(columns: columns, spacing: 44) {
+                            ForEach(items) { item in
+                                NavigationLink(value: TVRoute.detail(item.id)) {
+                                    TVPosterCardContent(item: item)
+                                }
+                                .buttonStyle(CinemaCardButtonStyle(cornerRadius: 20))
+                            }
                         }
-                        .buttonStyle(CinemaGhostButtonStyle())
-                        .disabled(isLoading)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 20)
+
+                        if items.count < totalCount {
+                            Button(isLoading ? "正在加载更多…" : "加载更多影片") {
+                                Task { await loadItems(reset: false) }
+                            }
+                            .buttonStyle(CinemaGhostButtonStyle())
+                            .disabled(isLoading)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 20)
+                        }
                     }
                 }
+                .padding(.horizontal, 76)
+                .padding(.vertical, 48)
             }
-            .padding(.horizontal, 76)
-            .padding(.vertical, 48)
         }
-        .background(Color.obsidianBg.ignoresSafeArea())
         .task {
             if items.isEmpty {
                 await loadItems(reset: true)
@@ -684,65 +750,76 @@ public struct SearchTVView: View {
 
     public init() {}
 
-    public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 34) {
-                Text("片库搜索")
-                    .font(.system(size: 46, weight: .bold))
-                    .foregroundColor(Color.textPrimary)
+    private var ambientBackdropURL: URL? {
+        guard let ctx = store.authContext,
+              let sourceItem = results.first ?? store.heroItem else { return nil }
+        return store.client.backdropURL(ctx: ctx, item: sourceItem, maxWidth: 1280)
+    }
 
-                HStack(spacing: 20) {
-                    TextField("输入电影、剧集或分集名称…", text: $query)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled(true)
-                        .onSubmit {
+    public var body: some View {
+        ZStack {
+            CinemaAmbientBackdropView(imageURL: ambientBackdropURL, intensity: 0.36)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 34) {
+                    Text("片库搜索")
+                        .font(.system(size: 46, weight: .bold))
+                        .foregroundColor(Color.textPrimary)
+
+                    HStack(spacing: 20) {
+                        TextField("输入电影、剧集或分集名称…", text: $query)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled(true)
+                            .onSubmit {
+                                Task { await performSearch() }
+                            }
+
+                        Button("搜索") {
                             Task { await performSearch() }
                         }
-
-                    Button("搜索") {
-                        Task { await performSearch() }
+                        .buttonStyle(CinemaPrimaryButtonStyle())
                     }
-                    .buttonStyle(CinemaPrimaryButtonStyle())
-                }
+                    .padding(20)
+                    .cinemaGlassSurface(.thin, cornerRadius: 24, tint: Color.obsidianBg.opacity(0.28))
 
-                if isSearching {
-                    ProgressView()
-                        .scaleEffect(1.5)
-                        .tint(Color.champagneGold)
-                        .frame(maxWidth: .infinity, minHeight: 300)
-                } else if !results.isEmpty {
-                    LazyVGrid(columns: columns, spacing: 44) {
-                        ForEach(results) { item in
-                            if item.isEpisode {
-                                Button {
-                                    Task { await store.startPlayback(item: item) }
-                                } label: {
-                                    TVPosterCardContent(item: item)
+                    if isSearching {
+                        ProgressView()
+                            .scaleEffect(1.5)
+                            .tint(Color.champagneGold)
+                            .frame(maxWidth: .infinity, minHeight: 300)
+                    } else if !results.isEmpty {
+                        LazyVGrid(columns: columns, spacing: 44) {
+                            ForEach(results) { item in
+                                if item.isEpisode {
+                                    Button {
+                                        Task { await store.startPlayback(item: item) }
+                                    } label: {
+                                        TVPosterCardContent(item: item)
+                                    }
+                                    .buttonStyle(CinemaCardButtonStyle(cornerRadius: 20))
+                                } else {
+                                    NavigationLink(value: TVRoute.detail(item.id)) {
+                                        TVPosterCardContent(item: item)
+                                    }
+                                    .buttonStyle(CinemaCardButtonStyle(cornerRadius: 20))
                                 }
-                                .buttonStyle(CinemaCardButtonStyle(cornerRadius: 20))
-                            } else {
-                                NavigationLink(value: TVRoute.detail(item.id)) {
-                                    TVPosterCardContent(item: item)
-                                }
-                                .buttonStyle(CinemaCardButtonStyle(cornerRadius: 20))
                             }
                         }
+                    } else if hasSearched {
+                        Text("没有找到与「\(query)」相关的影片，可以换个关键词试试")
+                            .font(.system(size: 26))
+                            .foregroundColor(Color.textSecondary)
+                            .padding(.top, 40)
+                    } else {
+                        Text("支持按中文片名、原名或剧集名称快速检索全库")
+                            .font(.system(size: 24))
+                            .foregroundColor(Color.textSecondary)
                     }
-                } else if hasSearched {
-                    Text("没有找到与「\(query)」相关的影片，可以换个关键词试试")
-                        .font(.system(size: 26))
-                        .foregroundColor(Color.textSecondary)
-                        .padding(.top, 40)
-                } else {
-                    Text("支持按中文片名、原名或剧集名称快速检索全库")
-                        .font(.system(size: 24))
-                        .foregroundColor(Color.textSecondary)
                 }
+                .padding(.horizontal, 76)
+                .padding(.vertical, 48)
             }
-            .padding(.horizontal, 76)
-            .padding(.vertical, 48)
         }
-        .background(Color.obsidianBg.ignoresSafeArea())
         .navigationDestination(for: TVRoute.self) { route in
             switch route {
             case .detail(let itemId):
@@ -781,9 +858,14 @@ public struct LineSwitcherSheetTVView: View {
         self.onSelected = onSelected
     }
 
+    private var ambientBackdropURL: URL? {
+        guard let ctx = store.authContext, let hero = store.heroItem else { return nil }
+        return store.client.backdropURL(ctx: ctx, item: hero, maxWidth: 1280)
+    }
+
     public var body: some View {
         ZStack {
-            Color.obsidianBg.ignoresSafeArea()
+            CinemaAmbientBackdropView(imageURL: ambientBackdropURL, intensity: 0.42)
             VStack(alignment: .leading, spacing: 30) {
                 HStack {
                     VStack(alignment: .leading, spacing: 8) {
@@ -842,8 +924,11 @@ public struct LineSwitcherSheetTVView: View {
 
                                     if let latency {
                                         Text(latency.statusSummary)
-                                            .font(.system(size: 22, weight: .semibold))
+                                            .font(.system(size: 20, weight: .semibold))
                                             .foregroundColor(latency.ok ? Color.green : Color.red.opacity(0.9))
+                                            .padding(.horizontal, 16)
+                                            .padding(.vertical, 7)
+                                            .cinemaGlassPill(.ultraThin, tint: Color.obsidianBg.opacity(0.32))
                                     }
 
                                     if isActive {
@@ -857,7 +942,12 @@ public struct LineSwitcherSheetTVView: View {
                                     }
                                 }
                                 .padding(28)
-                                .background(isActive ? Color.champagneGold.opacity(0.14) : Color.obsidianSurface)
+                                .background(
+                                    ZStack {
+                                        Rectangle().fill(.thinMaterial)
+                                        isActive ? Color.champagneGold.opacity(0.14) : Color.obsidianBg.opacity(0.30)
+                                    }
+                                )
                             }
                             .buttonStyle(CinemaCardButtonStyle(cornerRadius: 22))
                         }

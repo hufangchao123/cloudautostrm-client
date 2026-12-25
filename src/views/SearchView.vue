@@ -367,40 +367,41 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[1440px] space-y-6 px-5 pb-10 pt-2 sm:px-7">
+  <div class="safe-pb-page mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-2 sm:px-7">
     <div>
-      <h1 class="text-2xl font-semibold text-[#EEF0F5]">搜索片库</h1>
+      <h1 class="text-2xl font-semibold tracking-tight text-[#EEF0F5]">搜索片库</h1>
       <p class="mt-1 text-xs text-[#7E8597]">
         输入片名、剧名、单集标题或演员导演姓名，实时检索当前影库
       </p>
     </div>
 
-    <!-- Search Input -->
-    <form class="relative flex max-w-2xl items-center gap-2" @submit.prevent="submitSearchImmediate()">
-      <div class="relative flex-1">
-        <Search
-          class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7E8597]"
-        />
-        <input
-          v-model="query"
-          type="text"
-          placeholder="搜索电影、剧集、单集或演员与主创"
-          class="cinema-input w-full rounded-[12px] py-3 pl-10 pr-10 text-sm"
-        />
-        <button
-          v-if="query"
-          type="button"
-          aria-label="清空搜索词"
-          class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[8px] p-1 text-[#8C93A4] transition-colors hover:bg-white/[0.08] hover:text-[#EEF0F5]"
-          @click="query = ''"
-        >
-          <X class="h-4 w-4" />
-        </button>
-      </div>
+    <!-- Frosted Glass Search Capsule -->
+    <form
+      class="glass-search-capsule flex max-w-2xl items-center gap-2 rounded-full p-1.5 pl-4"
+      @submit.prevent="submitSearchImmediate()"
+    >
+      <Search class="h-4 w-4 shrink-0 text-[#8C93A4]" />
+
+      <input
+        v-model="query"
+        type="text"
+        placeholder="搜索电影、剧集、单集或演员与主创"
+        class="glass-search-input min-w-0 flex-1 bg-transparent py-2 text-sm text-[#EEF0F5] outline-none"
+      />
+
+      <button
+        v-if="query"
+        type="button"
+        aria-label="清空搜索词"
+        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#8C93A4] transition-colors hover:bg-white/10 hover:text-[#EEF0F5]"
+        @click="query = ''"
+      >
+        <X class="h-3.5 w-3.5" />
+      </button>
 
       <button
         type="submit"
-        class="gold-btn shrink-0 rounded-[12px] px-4 py-3 text-xs font-semibold sm:px-5"
+        class="gold-btn shrink-0 rounded-full px-5 py-2 text-xs font-semibold sm:px-6"
         :disabled="!query.trim() || searching"
       >
         搜索
@@ -408,9 +409,9 @@ onBeforeUnmount(() => {
     </form>
 
     <!-- Persistent Search History + Quick Keywords when input is empty -->
-    <div v-if="!query.trim()" class="space-y-6">
+    <div v-if="!query.trim()" class="space-y-5">
       <!-- Search History -->
-      <section v-if="searchHistory.length > 0" class="space-y-2.5">
+      <section v-if="searchHistory.length > 0" class="glass-panel space-y-3 rounded-[22px] p-4 sm:rounded-[26px] sm:p-5">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 text-xs font-medium text-[#8C93A4]">
             <Clock class="h-3.5 w-3.5 text-[#E5B869]" />
@@ -418,7 +419,7 @@ onBeforeUnmount(() => {
           </div>
           <button
             type="button"
-            class="inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-xs text-[#7E8597] transition-colors hover:bg-white/[0.06] hover:text-[#F28488]"
+            class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-[#7E8597] transition-colors hover:bg-white/[0.08] hover:text-[#F28488]"
             @click="clearSearchHistory"
           >
             <Trash2 class="h-3 w-3" />
@@ -426,15 +427,17 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <div class="flex flex-wrap gap-2">
+        <div
+          class="no-scrollbar -mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        >
           <div
             v-for="kw in searchHistory"
             :key="kw"
-            class="ghost-btn inline-flex items-center overflow-hidden rounded-[9px] text-xs"
+            class="glass-pill inline-flex shrink-0 items-center overflow-hidden rounded-full text-xs"
           >
             <button
               type="button"
-              class="px-3 py-1.5 text-left transition-colors hover:text-[#E5B869]"
+              class="whitespace-nowrap py-1.5 pl-3.5 pr-2 text-left transition-colors hover:text-[#E5B869]"
               @click="submitSearchImmediate(kw)"
             >
               {{ kw }}
@@ -443,7 +446,7 @@ onBeforeUnmount(() => {
               type="button"
               :aria-label="`移除搜索记录 ${kw}`"
               title="移除此记录"
-              class="border-l border-white/[0.06] px-2 py-1.5 text-[#7E8597] transition-colors hover:bg-white/[0.06] hover:text-[#F28488]"
+              class="flex h-6 w-6 items-center justify-center rounded-full mr-1 text-[#7E8597] transition-colors hover:bg-white/10 hover:text-[#F28488]"
               @click.stop="removeSearchKeyword(kw)"
             >
               <X class="h-3 w-3" />
@@ -455,12 +458,14 @@ onBeforeUnmount(() => {
       <!-- Quick Keywords -->
       <section class="space-y-2.5">
         <p class="text-xs font-medium text-[#7E8597]">常用检索词</p>
-        <div class="flex flex-wrap gap-2">
+        <div
+          class="no-scrollbar -mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        >
           <button
             v-for="kw in quickKeywords"
             :key="kw"
             type="button"
-            class="ghost-btn rounded-[9px] px-3.5 py-1.5 text-xs"
+            class="glass-pill shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-medium"
             @click="submitSearchImmediate(kw)"
           >
             {{ kw }}
@@ -469,18 +474,17 @@ onBeforeUnmount(() => {
       </section>
     </div>
 
-    <!-- Quick Result Filter Pills (when searched) -->
-    <div v-if="hasSearched && !searching" class="flex flex-wrap items-center gap-2">
+    <!-- Quick Result Filter Glass Capsules (single-row horizontal scroll on narrow mobile) -->
+    <div
+      v-if="hasSearched && !searching"
+      class="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+    >
       <button
         v-for="tab in filterTabs"
         :key="tab.id"
         type="button"
-        class="rounded-[9px] px-3.5 py-1.5 text-xs font-medium transition-colors tabular-nums"
-        :class="
-          activeFilter === tab.id
-            ? 'bg-[#E5B869] text-[#0A0C10]'
-            : 'border border-white/[0.06] bg-[#12151C] text-[#A0A7B7] hover:border-white/[0.14] hover:text-[#EEF0F5]'
-        "
+        class="shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-medium transition-all duration-150 tabular-nums"
+        :class="activeFilter === tab.id ? 'glass-pill-active font-semibold' : 'glass-pill'"
         @click="activeFilter = tab.id"
       >
         {{ tab.label }}（{{ tab.count }}）
@@ -490,7 +494,7 @@ onBeforeUnmount(() => {
     <!-- Error Notice -->
     <div
       v-if="errorText"
-      class="rounded-[12px] border border-[#E5484D]/30 bg-[#E5484D]/10 px-4 py-3 text-xs text-[#FAD4D6]"
+      class="rounded-[18px] border border-[#E5484D]/30 bg-[#E5484D]/10 px-4 py-3 text-xs text-[#FAD4D6] backdrop-blur-[16px]"
     >
       {{ errorText }}
     </div>
@@ -500,7 +504,7 @@ onBeforeUnmount(() => {
       <div
         v-for="n in 5"
         :key="n"
-        class="skeleton-block aspect-[2/3] rounded-[12px] bg-[#12151C]"
+        class="skeleton-block aspect-[2/3] rounded-[16px] border border-white/[0.06] bg-white/[0.05]"
       />
     </div>
 
@@ -518,11 +522,11 @@ onBeforeUnmount(() => {
             v-for="person in personResults"
             :key="personKey(person)"
             type="button"
-            class="cinema-surface group flex items-center gap-3 rounded-[12px] p-3 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E5B869]/45"
+            class="glass-panel glass-person-card group flex items-center gap-3 rounded-[20px] p-3 text-left transition-all duration-150 hover:-translate-y-0.5"
             @click="handleOpenPerson(person)"
           >
             <div
-              class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/[0.08] bg-[#171B24]"
+              class="glass-avatar-ring flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full"
             >
               <img
                 v-if="personAvatarFor(person) && !brokenAvatars[personKey(person)]"
@@ -532,7 +536,7 @@ onBeforeUnmount(() => {
                 class="h-full w-full object-cover"
                 @error="brokenAvatars[personKey(person)] = true"
               />
-              <User v-else class="h-5 w-5 text-[#E5B869]/75" :stroke-width="1.6" />
+              <User v-else class="h-5 w-5 text-[#E5B869]/80" :stroke-width="1.6" />
             </div>
             <div class="min-w-0 flex-1">
               <p
@@ -601,16 +605,16 @@ onBeforeUnmount(() => {
       <!-- Empty State -->
       <div
         v-if="!hasVisibleResults"
-        class="cinema-surface rounded-[14px] p-10 text-center"
+        class="glass-panel rounded-[24px] p-10 text-center"
       >
-        <p class="text-sm font-medium text-[#EEF0F5]">
+        <p class="text-sm font-semibold text-[#EEF0F5]">
           {{
             totalResultCount > 0
               ? '当前分类下暂无匹配结果'
               : `未找到与“${query}”相关的影片或影人`
           }}
         </p>
-        <p class="mt-1 text-xs text-[#8C93A4]">
+        <p class="mt-1.5 text-xs text-[#8C93A4]">
           {{
             totalResultCount > 0
               ? '可切换上方「全部」标签查看其他分类结果'
@@ -620,7 +624,7 @@ onBeforeUnmount(() => {
         <button
           v-if="totalResultCount > 0 && activeFilter !== 'all'"
           type="button"
-          class="ghost-btn mt-4 rounded-[9px] px-4 py-1.5 text-xs"
+          class="glass-pill mt-4 rounded-full px-5 py-2 text-xs font-medium"
           @click="activeFilter = 'all'"
         >
           查看全部结果（{{ totalResultCount }}）
@@ -632,3 +636,148 @@ onBeforeUnmount(() => {
     <PersonFilmographyModal :person="selectedPerson" @close="selectedPerson = null" />
   </div>
 </template>
+
+<style scoped>
+.glass-search-capsule {
+  background: rgba(18, 22, 32, 0.58);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 16px 38px -22px rgba(0, 0, 0, 0.7);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.glass-search-capsule:focus-within {
+  border-color: rgba(229, 184, 105, 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 0 3px rgba(229, 184, 105, 0.14),
+    0 16px 38px -22px rgba(0, 0, 0, 0.72);
+}
+
+.glass-search-input::placeholder {
+  color: #7a8296;
+}
+
+:global(html.light) .glass-search-capsule {
+  background: rgba(255, 254, 251, 0.72);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border-color: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 14px 32px -18px rgba(28, 25, 23, 0.18),
+    0 1px 3px rgba(28, 25, 23, 0.06);
+}
+
+:global(html.light) .glass-search-capsule:focus-within {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(200, 147, 58, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 0 0 3px rgba(200, 147, 58, 0.16),
+    0 14px 32px -18px rgba(28, 25, 23, 0.18);
+}
+
+:global(html.light) .glass-search-input::placeholder {
+  color: #9c958d;
+}
+
+.glass-panel {
+  background: rgba(18, 22, 32, 0.54);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 44px -24px rgba(0, 0, 0, 0.68);
+}
+
+:global(html.light) .glass-panel {
+  background: rgba(255, 254, 251, 0.64);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 16px 38px -20px rgba(28, 25, 23, 0.15),
+    0 1px 3px rgba(28, 25, 23, 0.05);
+}
+
+.glass-person-card:hover {
+  border-color: rgba(229, 184, 105, 0.48);
+}
+
+:global(html.light) .glass-person-card:hover {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(184, 132, 50, 0.52);
+}
+
+.glass-avatar-ring {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+:global(html.light) .glass-avatar-ring {
+  background: rgba(28, 25, 23, 0.05);
+  border-color: rgba(28, 25, 23, 0.1);
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.065);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: #d6dae4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  transition:
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-pill:hover {
+  background: rgba(255, 255, 255, 0.115);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #eef0f5;
+}
+
+:global(html.light) .glass-pill {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(28, 25, 23, 0.1);
+  color: #292524;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 3px 10px -4px rgba(28, 25, 23, 0.08);
+}
+
+:global(html.light) .glass-pill:hover {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(28, 25, 23, 0.18);
+  color: #1c1917;
+}
+
+.glass-pill-active {
+  background: #e5b869;
+  border: 1px solid rgba(255, 240, 200, 0.38);
+  color: #0a0c10;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    0 8px 20px -10px rgba(229, 184, 105, 0.52);
+}
+
+:global(html.light) .glass-pill-active {
+  background: #1c1917;
+  border-color: rgba(28, 25, 23, 0.92);
+  color: #faf8f4;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 8px 18px -10px rgba(28, 25, 23, 0.42);
+}
+</style>

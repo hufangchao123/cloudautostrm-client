@@ -18,9 +18,15 @@ public struct DetailTVView: View {
         self.itemId = itemId
     }
 
+    private var detailBackdropURL: URL? {
+        guard let ctx = store.authContext,
+              let sourceItem = item ?? store.heroItem else { return nil }
+        return store.client.backdropURL(ctx: ctx, item: sourceItem, maxWidth: 1280)
+    }
+
     public var body: some View {
         ZStack {
-            Color.obsidianBg.ignoresSafeArea()
+            CinemaAmbientBackdropView(imageURL: detailBackdropURL, intensity: 0.48)
 
             if isLoading && item == nil {
                 VStack(spacing: 20) {
@@ -31,6 +37,8 @@ public struct DetailTVView: View {
                         .font(.system(size: 26))
                         .foregroundColor(Color.textSecondary)
                 }
+                .padding(48)
+                .cinemaGlassSurface(.thin, cornerRadius: 28, tint: Color.obsidianBg.opacity(0.32))
             } else if let errorMessage, item == nil {
                 VStack(spacing: 24) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -44,6 +52,8 @@ public struct DetailTVView: View {
                     }
                     .buttonStyle(CinemaPrimaryButtonStyle())
                 }
+                .padding(52)
+                .cinemaGlassSurface(.thin, cornerRadius: 28, tint: Color.obsidianBg.opacity(0.34))
             } else if let item {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 46) {
@@ -99,17 +109,17 @@ public struct DetailTVView: View {
             }
 
             LinearGradient(
-                colors: [Color.obsidianBg.opacity(0.96), Color.obsidianBg.opacity(0.65), Color.obsidianBg.opacity(0.25)],
+                colors: [Color.obsidianBg.opacity(0.84), Color.obsidianBg.opacity(0.46), Color.obsidianBg.opacity(0.14)],
                 startPoint: .leading,
                 endPoint: .trailing
             )
             LinearGradient(
-                colors: [Color.obsidianBg, Color.obsidianBg.opacity(0.45), Color.clear],
+                colors: [Color.obsidianBg.opacity(0.95), Color.obsidianBg.opacity(0.36), Color.clear],
                 startPoint: .bottom,
                 endPoint: .top
             )
 
-            HStack(alignment: .bottom, spacing: 48) {
+            HStack(alignment: .bottom, spacing: 44) {
                 // Poster
                 if let ctx = store.authContext,
                    let posterUrl = store.client.posterURL(ctx: ctx, item: item, maxWidth: 500) {
@@ -125,63 +135,84 @@ public struct DetailTVView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .stroke(Color.champagneGold.opacity(0.45), lineWidth: 2)
+                            .strokeBorder(LinearGradient.cinemaGlassSpecular, lineWidth: 1.5)
                     )
-                    .shadow(color: Color.black.opacity(0.6), radius: 24, y: 12)
+                    .shadow(color: Color.black.opacity(0.62), radius: 26, y: 14)
                 }
 
-                // Info & Actions
-                VStack(alignment: .leading, spacing: 20) {
+                // Frosted Glass Detail Action Deck & Info Panel
+                VStack(alignment: .leading, spacing: 18) {
+                    // Top Status Pills
+                    HStack(spacing: 12) {
+                        if let rating = item.formattedRating {
+                            HStack(spacing: 6) {
+                                Image(systemName: "star.fill").foregroundColor(Color.champagneGold)
+                                Text(rating).fontWeight(.bold).foregroundColor(Color.white)
+                            }
+                            .font(.system(size: 20))
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 7)
+                            .cinemaGlassPill(.ultraThin, tint: Color.obsidianBg.opacity(0.32))
+                        }
+
+                        if let badge = activeMediaSource(for: item)?.resolutionBadge {
+                            Text(badge)
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundColor(Color.champagneSoft)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 7)
+                                .cinemaGlassPill(
+                                    .ultraThin,
+                                    tint: Color.champagneGold.opacity(0.16),
+                                    isHighlighted: true
+                                )
+                        }
+
+                        if let line = store.activeLine {
+                            HStack(spacing: 8) {
+                                Circle()
+                                    .fill(Color.champagneGold)
+                                    .frame(width: 8, height: 8)
+                                Text("线路：\(line.name)")
+                                    .font(.system(size: 20, weight: .medium))
+                                    .foregroundColor(Color.textPrimary)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 7)
+                            .cinemaGlassPill(.ultraThin, tint: Color.obsidianBg.opacity(0.32))
+                        }
+                    }
+
                     Text(item.name)
-                        .font(.system(size: 52, weight: .bold))
+                        .font(.system(size: 50, weight: .bold))
                         .foregroundColor(Color.white)
                         .lineLimit(2)
 
                     if let original = item.originalTitle, !original.isEmpty, original != item.name {
                         Text(original)
-                            .font(.system(size: 24, weight: .medium))
+                            .font(.system(size: 23, weight: .medium))
                             .foregroundColor(Color.textSecondary)
                     }
 
-                    HStack(spacing: 22) {
-                        if let rating = item.formattedRating {
-                            HStack(spacing: 6) {
-                                Image(systemName: "star.fill").foregroundColor(Color.champagneGold)
-                                Text(rating).fontWeight(.bold)
-                            }
-                        }
+                    HStack(spacing: 20) {
                         if let year = item.productionYear {
                             Text("\(year)")
                         }
                         if !item.formattedRuntime.isEmpty {
                             Text(item.formattedRuntime)
                         }
-                        if let badge = activeMediaSource(for: item)?.resolutionBadge {
-                            Text(badge)
-                                .foregroundColor(Color.champagneSoft)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 4)
-                                .background(Color.champagneGold.opacity(0.18))
-                                .clipShape(Capsule())
-                        }
-                        if let line = store.activeLine {
-                            Text("线路：\(line.name)")
-                                .foregroundColor(Color.textSecondary)
+                        if let genres = item.genres, !genres.isEmpty {
+                            Text(genres.joined(separator: " · "))
+                                .foregroundColor(Color.champagneSoft.opacity(0.92))
                         }
                     }
-                    .font(.system(size: 23, weight: .medium))
+                    .font(.system(size: 22, weight: .medium))
                     .foregroundColor(Color.textSecondary)
-
-                    if let genres = item.genres, !genres.isEmpty {
-                        Text(genres.joined(separator: " · "))
-                            .font(.system(size: 22))
-                            .foregroundColor(Color.champagneSoft.opacity(0.9))
-                    }
 
                     if let overview = item.overview, !overview.isEmpty {
                         Text(overview)
-                            .font(.system(size: 24))
-                            .foregroundColor(Color.textPrimary.opacity(0.9))
+                            .font(.system(size: 23))
+                            .foregroundColor(Color.textPrimary.opacity(0.92))
                             .lineLimit(4)
                             .frame(maxWidth: 1020, alignment: .leading)
                     }
@@ -209,11 +240,19 @@ public struct DetailTVView: View {
                     }
                     .padding(.top, 8)
                 }
+                .padding(.horizontal, 36)
+                .padding(.vertical, 30)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cinemaGlassSurface(
+                    .ultraThin,
+                    cornerRadius: 28,
+                    tint: Color.obsidianBg.opacity(0.32)
+                )
             }
             .padding(.horizontal, 76)
-            .padding(.bottom, 52)
+            .padding(.bottom, 50)
         }
-        .frame(minHeight: 620)
+        .frame(minHeight: 650)
     }
 
     // MARK: - Multiple Versions Selector
@@ -225,7 +264,7 @@ public struct DetailTVView: View {
                 .foregroundColor(Color.textPrimary)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 20) {
+                HStack(spacing: 18) {
                     ForEach(sources) { src in
                         let isSelected = (src.id == (selectedMediaSourceId ?? sources.first?.id))
                         Button(src.friendlySourceTitle) {
@@ -234,8 +273,10 @@ public struct DetailTVView: View {
                         .buttonStyle(CinemaGhostButtonStyle(isHighlighted: isSelected))
                     }
                 }
-                .padding(.vertical, 10)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
             }
+            .cinemaGlassSurface(.ultraThin, cornerRadius: 24, tint: Color.obsidianBg.opacity(0.24))
         }
         .padding(.horizontal, 76)
     }
@@ -370,7 +411,12 @@ public struct DetailTVView: View {
             }
             .padding(16)
             .frame(width: 400, height: 108, alignment: .topLeading)
-            .background(Color.obsidianCard)
+            .background(
+                ZStack {
+                    Rectangle().fill(.thinMaterial)
+                    Color.obsidianBg.opacity(0.42)
+                }
+            )
         }
         .frame(width: 400)
     }
@@ -402,12 +448,7 @@ public struct DetailTVView: View {
                         .padding(.horizontal, 24)
                         .padding(.vertical, 18)
                         .frame(minWidth: 220, alignment: .leading)
-                        .background(Color.obsidianSurface)
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .stroke(Color.white.opacity(0.08), lineWidth: 1)
-                        )
+                        .cinemaGlassSurface(.ultraThin, cornerRadius: 18, tint: Color.obsidianBg.opacity(0.26))
                     }
                 }
                 .padding(.horizontal, 76)

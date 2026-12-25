@@ -140,6 +140,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
           npx electron-builder --mac --arm64 --config apple-ios/mac-electron-builder.json --publish never
+          hdiutil detach /Volumes/CloudAutoStrm -force || true
           npx electron-builder --mac --x64 --config apple-ios/mac-electron-builder.json --publish never
 
       - name: Verify macOS DMG artifacts

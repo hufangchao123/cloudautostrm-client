@@ -690,8 +690,7 @@ private struct AVPlayerCinemaTVView: View {
                         .shadow(color: .black.opacity(0.9), radius: 6, y: 2)
                         .padding(.horizontal, 34)
                         .padding(.vertical, 14)
-                        .background(Color.black.opacity(0.62))
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .cinemaGlassSurface(.ultraThin, cornerRadius: 16, tint: Color.black.opacity(0.42))
                         .padding(.horizontal, 120)
                         .padding(.bottom, 120)
                 }
@@ -745,8 +744,11 @@ private struct AVPlayerCinemaTVView: View {
     // MARK: - Audio & Subtitle Picker Sheet
 
     private var trackPickerSheet: some View {
-        ZStack {
-            Color.obsidianBg.ignoresSafeArea()
+        let backdropURL = store.authContext.flatMap {
+            store.client.backdropURL(ctx: $0, item: controller.session.resolution.item, maxWidth: 1280)
+        }
+        return ZStack {
+            CinemaAmbientBackdropView(imageURL: backdropURL, intensity: 0.38)
             ScrollView {
                 VStack(alignment: .leading, spacing: 36) {
                     HStack {
@@ -865,7 +867,12 @@ private struct AVPlayerCinemaTVView: View {
         }
         .padding(.horizontal, 26)
         .padding(.vertical, 20)
-        .background(isSelected ? Color.champagneGold.opacity(0.14) : Color.obsidianSurface)
+        .background(
+            ZStack {
+                Rectangle().fill(.thinMaterial)
+                isSelected ? Color.champagneGold.opacity(0.14) : Color.obsidianBg.opacity(0.30)
+            }
+        )
     }
 }
 

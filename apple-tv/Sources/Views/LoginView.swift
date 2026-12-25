@@ -57,14 +57,25 @@ public struct LoginView: View {
         .background(
             ZStack {
                 Color.obsidianBg.ignoresSafeArea()
+                Circle()
+                    .fill(Color.champagneGold.opacity(0.18))
+                    .frame(width: 720, height: 720)
+                    .blur(radius: 120)
+                    .offset(x: -520, y: -320)
+                Circle()
+                    .fill(Color(hex: 0x293B62).opacity(0.32))
+                    .frame(width: 820, height: 820)
+                    .blur(radius: 130)
+                    .offset(x: 560, y: 240)
                 RadialGradient(
-                    colors: [Color.champagneGold.opacity(0.14), Color.clear],
+                    colors: [Color.champagneGold.opacity(0.12), Color.clear],
                     center: .top,
                     startRadius: 40,
-                    endRadius: 680
+                    endRadius: 720
                 )
                 .ignoresSafeArea()
             }
+            .allowsHitTesting(false)
         )
     }
 
@@ -73,28 +84,30 @@ public struct LoginView: View {
     private var headerSection: some View {
         HStack(spacing: 24) {
             ZStack {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(hex: 0x212634), Color(hex: 0x10131A)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: 84, height: 84)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .stroke(Color.champagneGold.opacity(0.55), lineWidth: 2)
-                    )
                 Image(systemName: "play.tv.fill")
                     .font(.system(size: 38, weight: .semibold))
                     .foregroundColor(Color.champagneGold)
             }
+            .frame(width: 84, height: 84)
+            .cinemaGlassSurface(
+                .thin,
+                cornerRadius: 22,
+                tint: Color.obsidianBg.opacity(0.32),
+                isHighlighted: true
+            )
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("CloudAutoStrm 私享影院")
-                    .font(.system(size: 46, weight: .bold))
-                    .foregroundColor(Color.textPrimary)
+                HStack(spacing: 16) {
+                    Text("CloudAutoStrm 私享影院")
+                        .font(.system(size: 46, weight: .bold))
+                        .foregroundColor(Color.textPrimary)
+                    Text("v0.4.0 影院版")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundColor(Color.champagneSoft)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
+                        .cinemaGlassPill(.ultraThin, tint: Color.champagneGold.opacity(0.14), isHighlighted: true)
+                }
                 Text("为大屏客厅打造的原生观影应用 · 支持家里直连与多条云端线路随时秒切")
                     .font(.system(size: 24))
                     .foregroundColor(Color.textSecondary)
@@ -137,7 +150,12 @@ public struct LoginView: View {
                             .padding(.horizontal, 28)
                             .padding(.vertical, 22)
                             .frame(minWidth: 440)
-                            .background(Color.obsidianCard)
+                            .background(
+                                ZStack {
+                                    Rectangle().fill(.thinMaterial)
+                                    Color.obsidianBg.opacity(0.32)
+                                }
+                            )
                         }
                         .buttonStyle(CinemaCardButtonStyle(cornerRadius: 22))
                     }
@@ -235,13 +253,11 @@ public struct LoginView: View {
                         }
                     }
                     .padding(24)
-                    .background(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .fill(isSelected ? Color.champagneGold.opacity(0.08) : Color.obsidianSurface)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .stroke(isSelected ? Color.champagneGold.opacity(0.55) : Color.white.opacity(0.1), lineWidth: 2)
+                    .cinemaGlassSurface(
+                        .thin,
+                        cornerRadius: 22,
+                        tint: isSelected ? Color.champagneGold.opacity(0.10) : Color.obsidianBg.opacity(0.26),
+                        isHighlighted: isSelected
                     )
                 }
             }
@@ -331,12 +347,7 @@ public struct LoginView: View {
             .padding(.top, 10)
         }
         .padding(36)
-        .background(Color.obsidianSurface)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .stroke(Color.white.opacity(0.1), lineWidth: 1.5)
-        )
+        .cinemaGlassSurface(.regular, cornerRadius: 28, tint: Color.obsidianBg.opacity(0.28))
     }
 
     // MARK: - Actions

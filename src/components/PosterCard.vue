@@ -56,6 +56,10 @@ const showRemainingBadge = computed(
   () => (props.landscape || props.showRemaining) && remainingMinutes.value > 0 && hasProgressBar.value
 );
 
+const hasBottomOverlay = computed(
+  () => Boolean(props.item.CommunityRating) || showRemainingBadge.value || hasProgressBar.value
+);
+
 const specBadges = computed<SpecBadgeKind[]>(() => {
   const info = extractMediaBadges(props.item);
   const pills: SpecBadgeKind[] = [];
@@ -104,12 +108,13 @@ const displayTitle = computed(() => {
   <div
     role="button"
     tabindex="0"
-    class="group relative flex cursor-pointer flex-col text-left transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 focus-visible:outline-none"
+    class="poster-card group relative flex cursor-pointer flex-col text-left transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 active:scale-[0.975] focus-visible:outline-none"
     @click="emit('select', item)"
     @keydown.enter.prevent="emit('select', item)"
+    @keydown.space.prevent="emit('select', item)"
   >
     <div
-      class="relative overflow-hidden rounded-[12px] border border-white/[0.07] bg-[#12151C] transition-colors duration-150 group-hover:border-[#E5B869]/45 group-focus-visible:border-[#E5B869]"
+      class="poster-frame relative overflow-hidden rounded-[16px] transition-[border-color,box-shadow] duration-200"
       :class="landscape ? 'aspect-video' : 'aspect-[2/3]'"
     >
       <img
@@ -117,25 +122,38 @@ const displayTitle = computed(() => {
         :src="imageUrl"
         :alt="displayTitle"
         loading="lazy"
-        class="h-full w-full object-cover transition-[opacity,filter] duration-200 group-hover:brightness-105"
+        class="h-full w-full object-cover transition-[transform,filter] duration-300 ease-out group-hover:scale-[1.035] group-hover:brightness-[1.04]"
         @error="imgBroken = true"
       />
       <div
         v-else
         class="poster-fallback flex h-full w-full flex-col items-center justify-center gap-2 bg-[#12151C] px-3 text-center text-[#6F7687]"
       >
-        <Film class="h-7 w-7 text-[#E5B869]/45" :stroke-width="1.5" />
+        <Film class="h-7 w-7 text-[#E5B869]/55" :stroke-width="1.5" />
         <span class="line-clamp-2 text-xs text-[#8C93A4]">{{ displayTitle }}</span>
       </div>
 
-      <!-- Quiet hover play overlay -->
+      <!-- Subtle bottom scrim for bottom badges legibility over bright artwork -->
+      <div
+        v-if="hasBottomOverlay"
+        data-cinema-dark="true"
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/58 via-black/18 to-transparent"
+      />
+
+      <!-- Subtle inner glass specular rim -->
       <div
         data-cinema-dark="true"
-        class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+        class="pointer-events-none absolute inset-0 rounded-[16px] ring-1 ring-inset ring-white/[0.12] transition-colors duration-200 group-hover:ring-[#E5B869]/45"
+      />
+
+      <!-- Quiet hover quick-play overlay -->
+      <div
+        data-cinema-dark="true"
+        class="absolute inset-0 flex items-center justify-center bg-black/32 opacity-0 backdrop-blur-[2px] transition-opacity duration-200 group-hover:opacity-100"
       >
         <button
           type="button"
-          class="flex h-10 w-10 items-center justify-center rounded-full bg-[#E5B869] text-[#0A0C10] shadow-lg transition-transform duration-150 hover:scale-105"
+          class="flex h-11 w-11 items-center justify-center rounded-full bg-[#E5B869] text-[#0A0C10] shadow-[0_8px_22px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.45)] ring-4 ring-white/15 transition-transform duration-150 hover:scale-105 active:scale-95"
           :title="item.Type === 'BoxSet' ? '查看合集' : '立即播放'"
           @click.stop="emit('quickPlay', item)"
         >
@@ -143,7 +161,7 @@ const displayTitle = computed(() => {
         </button>
       </div>
 
-      <!-- Top-left razor-sharp video spec micro-badges (max 2) -->
+      <!-- Top-left crisp translucent glass video spec micro-badges (max 2) -->
       <div
         v-if="specBadges.length > 0"
         data-cinema-dark="true"
@@ -152,20 +170,20 @@ const displayTitle = computed(() => {
         <span
           v-for="badge in specBadges"
           :key="badge"
-          class="rounded-[5px] border px-1.5 py-[1px] text-[10px] font-semibold leading-tight tracking-wide backdrop-blur-md"
+          class="poster-glass-badge rounded-[7px] px-1.5 py-[2px] text-[10px] font-semibold leading-tight tracking-wide"
           :class="
             badge === 'DV'
-              ? 'border-[#E5B869]/50 bg-[#0A0C10]/82 text-[#F3D396]'
+              ? 'poster-badge-dv'
               : badge === 'HDR'
-                ? 'border-[#E5B869]/35 bg-[#0A0C10]/80 text-[#E5B869]'
-                : 'border-white/18 bg-[#0A0C10]/80 text-[#EEF0F5]'
+                ? 'poster-badge-hdr'
+                : 'poster-badge-4k'
           "
         >
           {{ badge }}
         </span>
       </div>
 
-      <!-- Top-right status cluster: subtle favorite heart + watched check / unplayed count -->
+      <!-- Top-right status cluster: favorite heart + watched check / unplayed count -->
       <div
         v-if="isFavorite || item.UserData?.Played || unplayedCount > 0"
         data-cinema-dark="true"
@@ -173,44 +191,44 @@ const displayTitle = computed(() => {
       >
         <span
           v-if="isFavorite"
-          class="flex h-5 w-5 items-center justify-center rounded-[6px] bg-[#0A0C10]/78 text-[#F28488] backdrop-blur-md"
+          class="poster-glass-badge flex h-6 w-6 items-center justify-center rounded-full text-[#FF8C91]"
           title="已收藏"
         >
-          <Heart class="h-2.5 w-2.5 fill-current" />
+          <Heart class="h-3 w-3 fill-current" />
         </span>
 
         <span
           v-if="item.UserData?.Played"
-          class="flex h-5 w-5 items-center justify-center rounded-[6px] bg-[#4CC38A]/90 text-[#0A0C10]"
+          class="flex h-6 w-6 items-center justify-center rounded-full border border-[#6EE7B7]/45 bg-[#22C55E]/90 text-[#051811] shadow-sm backdrop-blur-md"
           title="已看完"
         >
-          <Check class="h-3 w-3 stroke-[2.5]" />
+          <Check class="h-3 w-3 stroke-[2.6]" />
         </span>
         <span
           v-else-if="unplayedCount > 0"
-          class="flex h-5 min-w-[20px] items-center justify-center rounded-[6px] bg-[#E5B869] px-1.5 text-[10.5px] font-bold text-[#0A0C10] shadow-sm tabular-nums"
+          class="flex h-6 min-w-[24px] items-center justify-center rounded-full border border-[#F8DFAA]/45 bg-[#E5B869]/95 px-1.5 text-[10.5px] font-bold text-[#0A0C10] shadow-sm backdrop-blur-md tabular-nums"
           :title="`还有 ${unplayedCount} 集未看`"
         >
           {{ unplayedCount > 99 ? '99+' : unplayedCount }}
         </span>
       </div>
 
-      <!-- Bottom-left rating badge -->
+      <!-- Bottom-left translucent glass rating badge -->
       <div
         v-if="item.CommunityRating"
         data-cinema-dark="true"
-        class="pointer-events-none absolute left-2 flex items-center gap-1 rounded-[6px] bg-[#0A0C10]/78 px-1.5 py-0.5 text-[11px] font-medium text-[#F3D396] backdrop-blur-md tabular-nums"
-        :class="hasProgressBar ? 'bottom-2.5' : 'bottom-2'"
+        class="poster-glass-badge pointer-events-none absolute left-2 flex items-center gap-1 rounded-[8px] px-1.5 py-[2.5px] text-[11px] font-semibold text-[#F7DC9F] tabular-nums"
+        :class="hasProgressBar ? 'bottom-3' : 'bottom-2'"
       >
         <Star class="h-2.5 w-2.5 fill-[#E5B869] text-[#E5B869]" />
         <span>{{ item.CommunityRating.toFixed(1) }}</span>
       </div>
 
-      <!-- Bottom-right remaining minutes on resume cards -->
+      <!-- Bottom-right translucent glass remaining minutes badge on resume cards -->
       <div
         v-if="showRemainingBadge"
         data-cinema-dark="true"
-        class="pointer-events-none absolute bottom-2.5 right-2 rounded-[6px] bg-[#0A0C10]/82 px-1.5 py-0.5 text-[10.5px] font-medium text-[#D6DAE4] backdrop-blur-md tabular-nums"
+        class="poster-glass-badge pointer-events-none absolute bottom-3 right-2 rounded-[8px] px-2 py-[2.5px] text-[10.5px] font-medium text-[#F1F3F8] tabular-nums"
       >
         剩 {{ remainingMinutes }} 分钟
       </div>
@@ -219,15 +237,18 @@ const displayTitle = computed(() => {
       <div
         v-if="hasProgressBar"
         data-cinema-dark="true"
-        class="absolute inset-x-0 bottom-0 h-1 bg-black/70"
+        class="absolute inset-x-0 bottom-0 h-[3.5px] bg-black/55 backdrop-blur-sm"
       >
-        <div class="h-full bg-[#E5B869]" :style="{ width: `${progressPct}%` }" />
+        <div
+          class="h-full rounded-r-full bg-gradient-to-r from-[#E5B869] to-[#F5D89B]"
+          :style="{ width: `${progressPct}%` }"
+        />
       </div>
     </div>
 
-    <div class="mt-2 px-0.5">
+    <div class="mt-2.5 px-0.5">
       <p
-        class="truncate text-[13.5px] font-medium leading-snug text-[#EEF0F5] transition-colors group-hover:text-[#F3D396]"
+        class="truncate text-[13.5px] font-semibold leading-snug tracking-[-0.01em] text-[#EEF0F5] transition-colors group-hover:text-[#F3D396]"
       >
         {{ displayTitle }}
       </p>
@@ -237,3 +258,59 @@ const displayTitle = computed(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.poster-frame {
+  background-color: #12151c;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 26px -16px rgba(0, 0, 0, 0.65);
+}
+
+.poster-card:hover .poster-frame,
+.poster-card:focus-visible .poster-frame {
+  border-color: rgba(229, 184, 105, 0.52);
+  box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.78);
+}
+
+:global(html.light) .poster-frame {
+  background-color: #ffffff;
+  border: 1px solid rgba(28, 25, 23, 0.09);
+  box-shadow:
+    0 10px 24px -14px rgba(28, 25, 23, 0.22),
+    0 2px 6px rgba(28, 25, 23, 0.06);
+}
+
+:global(html.light) .poster-card:hover .poster-frame,
+:global(html.light) .poster-card:focus-visible .poster-frame {
+  border-color: rgba(184, 132, 50, 0.65);
+  box-shadow:
+    0 18px 34px -14px rgba(28, 25, 23, 0.28),
+    0 4px 10px rgba(28, 25, 23, 0.08);
+}
+
+.poster-glass-badge {
+  background: rgba(10, 13, 20, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 2px 10px rgba(0, 0, 0, 0.34);
+}
+
+.poster-badge-4k {
+  color: #f6f8fc;
+}
+
+.poster-badge-dv {
+  background: rgba(18, 14, 9, 0.72);
+  border-color: rgba(229, 184, 105, 0.56);
+  color: #f7dc9f;
+}
+
+.poster-badge-hdr {
+  background: rgba(18, 14, 9, 0.68);
+  border-color: rgba(229, 184, 105, 0.42);
+  color: #efc678;
+}
+</style>

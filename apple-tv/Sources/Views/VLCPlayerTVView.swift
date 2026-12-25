@@ -65,7 +65,7 @@ public final class VLCPlayerTVController: ObservableObject {
 
     public let availableRates: [Float] = [0.75, 1.0, 1.25, 1.5, 2.0]
 
-    private static let defaultUserAgent = "CloudAutoStrm/0.2.0 (tvOS; TVVLCKit)"
+    private static let defaultUserAgent = "CloudAutoStrm/0.4.0 (tvOS; TVVLCKit)"
 
     private weak var store: AppStore?
     private let delegateProxy = TVVLCDelegateProxy()
@@ -801,11 +801,11 @@ public struct VLCPlayerTVView: View {
                 }
                 .padding(.horizontal, 40)
                 .padding(.vertical, 28)
-                .background(Color.obsidianSurface.opacity(0.88))
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .stroke(Color.champagneGold.opacity(0.45), lineWidth: 1.5)
+                .cinemaGlassSurface(
+                    .ultraThin,
+                    cornerRadius: 24,
+                    tint: Color.obsidianBg.opacity(0.38),
+                    isHighlighted: true
                 )
                 .allowsHitTesting(false)
             }
@@ -923,11 +923,10 @@ public struct VLCPlayerTVView: View {
         }
         .padding(.horizontal, 32)
         .padding(.vertical, 22)
-        .background(Color.obsidianBg.opacity(0.84))
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Color.champagneGold.opacity(0.35), lineWidth: 1.5)
+        .cinemaGlassSurface(
+            .ultraThin,
+            cornerRadius: 22,
+            tint: Color.obsidianBg.opacity(0.36)
         )
     }
 
@@ -953,18 +952,25 @@ public struct VLCPlayerTVView: View {
                             .clipShape(Capsule())
 
                         if let lineName = store.activeLine?.name {
-                            Text("当前线路：\(lineName)")
-                                .font(.system(size: 20, weight: .semibold))
-                                .foregroundColor(Color.champagneSoft)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 5)
-                                .background(Color.white.opacity(0.12))
-                                .clipShape(Capsule())
+                            HStack(spacing: 8) {
+                                Circle()
+                                    .fill(Color.champagneGold)
+                                    .frame(width: 8, height: 8)
+                                Text("当前线路：\(lineName)")
+                                    .font(.system(size: 20, weight: .semibold))
+                                    .foregroundColor(Color.champagneSoft)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 6)
+                            .cinemaGlassPill(.ultraThin, tint: Color.obsidianBg.opacity(0.32), isHighlighted: true)
                         }
 
                         Text("方向左右键快退/快进 10 秒 · 按返回键隐藏菜单")
                             .font(.system(size: 19))
                             .foregroundColor(Color.textSecondary)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 6)
+                            .cinemaGlassPill(.ultraThin, tint: Color.obsidianBg.opacity(0.28))
                     }
                 }
                 Spacer()
@@ -1102,16 +1108,15 @@ public struct VLCPlayerTVView: View {
                     .buttonStyle(CinemaGhostButtonStyle())
                 }
             }
-            .padding(.horizontal, 76)
-            .padding(.top, 38)
-            .padding(.bottom, 54)
-            .background(
-                LinearGradient(
-                    colors: [Color.clear, Color.black.opacity(0.65), Color.black.opacity(0.94)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+            .padding(.horizontal, 44)
+            .padding(.vertical, 32)
+            .cinemaGlassSurface(
+                .ultraThin,
+                cornerRadius: 28,
+                tint: Color.obsidianBg.opacity(0.36)
             )
+            .padding(.horizontal, 56)
+            .padding(.bottom, 44)
         }
         .ignoresSafeArea()
     }
@@ -1180,11 +1185,11 @@ public struct VLCPlayerTVView: View {
                 }
             }
             .padding(54)
-            .background(Color.obsidianSurface)
-            .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .stroke(Color.champagneGold.opacity(0.45), lineWidth: 2)
+            .cinemaGlassSurface(
+                .regular,
+                cornerRadius: 30,
+                tint: Color.obsidianBg.opacity(0.36),
+                isHighlighted: true
             )
         }
     }
@@ -1192,8 +1197,11 @@ public struct VLCPlayerTVView: View {
     // MARK: - Audio, Subtitle & Delay Picker Sheet
 
     private var vlcTrackPickerSheet: some View {
-        ZStack {
-            Color.obsidianBg.ignoresSafeArea()
+        let backdropURL = store.authContext.flatMap {
+            store.client.backdropURL(ctx: $0, item: controller.session.resolution.item, maxWidth: 1280)
+        }
+        return ZStack {
+            CinemaAmbientBackdropView(imageURL: backdropURL, intensity: 0.38)
             ScrollView {
                 VStack(alignment: .leading, spacing: 36) {
                     HStack {
@@ -1321,6 +1329,11 @@ public struct VLCPlayerTVView: View {
         }
         .padding(.horizontal, 26)
         .padding(.vertical, 20)
-        .background(isSelected ? Color.champagneGold.opacity(0.14) : Color.obsidianSurface)
+        .background(
+            ZStack {
+                Rectangle().fill(.thinMaterial)
+                isSelected ? Color.champagneGold.opacity(0.14) : Color.obsidianBg.opacity(0.30)
+            }
+        )
     }
 }
